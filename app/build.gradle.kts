@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     // Kotlin support is built into AGP 9+; no separate Kotlin plugin needed.
     id("com.android.application")
+}
+
+// Release signing key, read from keystore.properties at the project root
+// (git-ignored; see docs/FDROID.md in the sailer-web repo). Without it, assembleRelease produces an
+// unsigned APK.
+val releaseSigning = rootProject.file("keystore.properties").takeIf { it.isFile }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
 }
 
 android {
@@ -11,12 +20,24 @@ android {
         applicationId = "cl.erz.sailer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.0.02"
+    }
+
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (releaseSigning != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
