@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand palette (DESIGN.md "Color"). Fixed in both modes; the roles below reference them. -->
+    <!-- Brand palette (docs/DESIGN.md "Color"). Fixed in both modes; the roles below reference them. -->
     <color name="abyss">#083E4A</color>
     <color name="harbor">#0B5566</color>
     <color name="lagoon">#3E8FA3</color>

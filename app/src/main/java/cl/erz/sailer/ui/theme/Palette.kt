@@ -10,7 +10,7 @@ import cl.erz.sailer.R
  * Every color Sailer's own drawing uses, resolved from the current theme.
  * Code that paints (custom views, programmatic chips, pills) takes its colors
  * from here instead of hardcoding them or checking night mode, so that a
- * user-built theme (a few chosen colors, see plan.md "Theming") only has to
+ * user-built theme (a few chosen colors, see docs/plan.md "Theming") only has to
  * change what [of] returns.
  */
 data class Palette(

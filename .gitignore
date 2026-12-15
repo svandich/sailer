@@ -12,4 +12,5 @@ app/build
 app/release
 *.apk
 *.aab
-/plan.md
+/docs/plan.md
+/docs/notifications.md

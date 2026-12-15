@@ -3,7 +3,7 @@
     <!-- Sailer's color tokens, beyond the Material ones (colorPrimary,
          colorAccent, windowBackground). Code reads them through
          ui/theme/Palette, never directly, so a user-built palette can later
-         replace these defaults in one place. See plan.md "Theming". -->
+         replace these defaults in one place. See docs/plan.md "Theming". -->
     <attr name="sailerSurface" format="color" />
     <attr name="sailerOnSurface" format="color" />
     <attr name="sailerOnSurfaceMuted" format="color" />
