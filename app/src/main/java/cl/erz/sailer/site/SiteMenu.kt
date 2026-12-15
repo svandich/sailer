@@ -155,14 +155,25 @@ data class SiteMenu(
                     var a = menu.querySelector(s[0]);
                     if (a) out.actions.push(row(s[1], text(a), a.href, a));
                 });
+                // A list's div can hold several <h1>/<ul> pairs (#cursos has one per
+                // semester, e.g. Verano 2026 then Primavera 2026): each <h1> starts a section.
                 [].forEach.call(menu.querySelectorAll('#modulos > div'), function(d) {
-                    var rows = [].map.call(d.querySelectorAll(':scope > ul > li > a'), function(a) {
-                        var h = a.querySelector('h1');
-                        return row('link', text(h && h.querySelector('span')) || text(h), a.href, null, h && h.querySelector('img'),
-                            { sub: text(a.querySelector('h2')), sel: a.parentNode.classList.contains('sel') });
+                    var section = null;
+                    [].forEach.call(d.children, function(c) {
+                        if (c.tagName === 'H1') {
+                            section = { title: text(c), rows: [] };
+                            out.sections.push(section);
+                        } else if (c.tagName === 'UL') {
+                            if (!section) out.sections.push(section = { title: '', rows: [] });
+                            [].forEach.call(c.querySelectorAll(':scope > li > a'), function(a) {
+                                var h = a.querySelector('h1');
+                                section.rows.push(row('link', text(h && h.querySelector('span')) || text(h), a.href, null, h && h.querySelector('img'),
+                                    { sub: text(a.querySelector('h2')), sel: a.parentNode.classList.contains('sel') }));
+                            });
+                        }
                     });
-                    if (rows.length) out.sections.push({ title: text(d.querySelector(':scope > h1')), rows: rows });
                 });
+                out.sections = out.sections.filter(function(s) { return s.rows.length; });
                 Promise.all(jobs).then(function() { sailerBridge.postMessage(JSON.stringify(out)); });
             })();
         """
