@@ -43,6 +43,7 @@ import cl.erz.sailer.page.Switch
 import cl.erz.sailer.page.News
 import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.Tone
+import cl.erz.sailer.site.GroupRoles
 import cl.erz.sailer.ui.CalendarActivity
 import cl.erz.sailer.ui.theme.Palette
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -334,6 +335,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
             binding.action.setOnClickListener { onLink(main) }
         }
         host.onPageShown(page)
+        GroupRoles.learn(requireContext(), page)
         requireActivity().invalidateOptionsMenu()
         markRead(page)
     }

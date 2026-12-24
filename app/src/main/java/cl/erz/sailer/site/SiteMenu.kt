@@ -61,7 +61,10 @@ data class SiteMenu(
         const val KIND_LOGOUT = "logout"
         const val KIND_LINK = "link"
 
-        private val PERSON = Regex("^https://(?:www\\.)?u-cursos\\.cl/usuario/[^/]+/")
+        private val PERSON = Regex("^https://(?:www\\.)?u-cursos\\.cl/usuario/([^/]+)/")
+
+        /** Who the address [href] is about, whichever of their pages it is. */
+        fun personId(href: String): String? = PERSON.find(href)?.groupValues?.get(1)
         private const val CACHE_FILE = "site_menu.json"
 
         fun parse(json: String): SiteMenu? = runCatching {

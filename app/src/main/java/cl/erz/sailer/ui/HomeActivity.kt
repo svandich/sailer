@@ -58,6 +58,7 @@ import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.ui.page.PageFragment
 import cl.erz.sailer.ui.page.SiteNavigator
 import cl.erz.sailer.settings.AppSettings
+import cl.erz.sailer.site.GroupRoles
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.site.SiteMenu
 import cl.erz.sailer.site.SitePlace
@@ -385,6 +386,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         drawerUrls.clear()
         drawerIconsJob?.cancel()
         val pendingIcons = mutableListOf<Pair<MenuItem, SiteMenu.Row>>()
+        val pendingRoles = mutableListOf<Pair<MenuItem, String>>()
         var nextId = 1
 
         fun add(to: Menu, group: Int, title: CharSequence, @androidx.annotation.DrawableRes icon: Int, action: () -> Unit): MenuItem {
@@ -430,6 +432,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
                 for (group in row.groups) {
                     val groupItem = addRow(subMenu, Menu.NONE, group, title = nestedTitle(group)) { group.href?.let(::openSiteUrl) }
                     addPlace(group, groupItem)
+                    if (group.icon == null) group.href?.let { pendingRoles += groupItem to it }
                     groupItem.actionView = badgeView(group)
                     if (row.isOpen || row.news.isEmpty()) addNews(group)
                 }
@@ -491,6 +494,11 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
             for ((item, row) in pendingIcons) launch {
                 val bitmap = SiteIcons.load(this@HomeActivity, row.icon ?: return@launch, iconSize) ?: return@launch
                 item.icon = BitmapDrawable(resources, bitmap).apply { if (row.isGlyph) setTintList(glyphTint) }
+            }
+            for ((item, group) in pendingRoles) launch {
+                val icon = GroupRoles.icon(this@HomeActivity, user?.href ?: return@launch, group) ?: return@launch
+                val bitmap = SiteIcons.load(this@HomeActivity, icon, iconSize) ?: return@launch
+                item.icon = BitmapDrawable(resources, bitmap)
             }
             site?.doodle?.let {
                 launch {
@@ -574,6 +582,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         logoutUsername = credentialStore.read()?.username
         credentialStore.clear()
         SiteMenu.clearCache(this)
+        GroupRoles.clear(this)
         SiteIcons.clearDiskCache(this)
         CalendarRepository.clearCache(this)
         if (siteLogoutUrl == null || !isUCursosUrl(siteLogoutUrl)) {
