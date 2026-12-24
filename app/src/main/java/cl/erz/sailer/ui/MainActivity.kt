@@ -20,6 +20,7 @@ import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageView
@@ -697,6 +698,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         stopLoadingAnimation()
+        // A page still loading would go on to call this screen after it's gone.
+        if (::binding.isInitialized) binding.webView.run {
+            stopLoading()
+            webViewClient = WebViewClient()
+            (parent as? ViewGroup)?.removeView(this)
+            destroy()
+        }
         super.onDestroy()
     }
 
