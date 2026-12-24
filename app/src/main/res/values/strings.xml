@@ -4,6 +4,9 @@
     <string name="login_subtitle">Inicia sesión con tu cuenta de U-Cursos</string>
 
     <string name="login_loading">Iniciando sesión…</string>
+    <string name="login_connecting">Conectando con U-Cursos…</string>
+    <string name="login_checking">Comprobando tu contraseña…</string>
+    <string name="login_slow">Seguimos esperando la respuesta de U-Cursos. Puede tardar hasta 20 segundos.</string>
     <string name="welcome_subtitle">U-Cursos, viento en popa</string>
     <string name="welcome_language">Elige tu idioma</string>
     <string name="welcome_theme">Elige tu tema</string>

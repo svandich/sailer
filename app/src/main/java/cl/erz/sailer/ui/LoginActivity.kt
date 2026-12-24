@@ -3,12 +3,14 @@ package cl.erz.sailer.ui
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import cl.erz.sailer.R
@@ -18,6 +20,10 @@ import cl.erz.sailer.auth.UCursosAuthenticator
 import cl.erz.sailer.databinding.ActivityLoginBinding
 import cl.erz.sailer.ui.theme.Palette
 import cl.erz.sailer.ui.theme.SeaView
+import com.google.android.material.progressindicator.CircularProgressIndicatorSpec
+import com.google.android.material.progressindicator.IndeterminateDrawable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -111,7 +117,7 @@ class LoginActivity : SailerActivity() {
 
         setLoading(true)
         lifecycleScope.launch {
-            val result = UCursosAuthenticator(binding.authWebView).login(username, password)
+            val result = UCursosAuthenticator(binding.authWebView).login(username, password, ::onSubmitted)
             setLoading(false)
             when (result) {
                 is LoginResult.Success -> {
@@ -136,11 +142,40 @@ class LoginActivity : SailerActivity() {
         // Full sail ahead meanwhile.
         binding.sea.speed = if (loading) 5f else 1f
         binding.loginButton.setText(if (loading) R.string.login_loading else R.string.action_login)
-        binding.loginButton.alpha = if (loading) 0.6f else 1f
+        binding.loginButton.icon = if (loading) spinner() else null
+        // In place of the notice, so that nothing moves.
+        binding.storageNotice.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+        binding.loginStatus.visibility = if (loading) View.VISIBLE else View.GONE
+        slowNotice?.cancel()
+        if (loading) {
+            binding.loginStatus.setText(R.string.login_connecting)
+            WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+        }
         binding.loginButton.isEnabled = !loading
         binding.usernameField.isEnabled = !loading
         binding.passwordField.isEnabled = !loading
         if (loading) binding.errorText.visibility = View.GONE
+    }
+
+    private var slowNotice: Job? = null
+
+    /** A wrong password is only known by U-Cursos not letting us in for a while: say that it takes long. */
+    private fun onSubmitted() {
+        binding.loginStatus.setText(R.string.login_checking)
+        slowNotice = lifecycleScope.launch {
+            delay(SLOW_MILLIS)
+            binding.loginStatus.setText(R.string.login_slow)
+        }
+    }
+
+    private fun spinner(): Drawable {
+        val spec = CircularProgressIndicatorSpec(this, null)
+        val density = resources.displayMetrics.density
+        spec.indicatorSize = (20 * density).toInt()
+        spec.trackThickness = (2.5f * density).toInt()
+        spec.indicatorInset = 0
+        spec.indicatorColors = intArrayOf(Palette.of(this).onAccent)
+        return IndeterminateDrawable.createCircularDrawable(this, spec)
     }
 
     private fun showError(message: String) {
@@ -155,6 +190,9 @@ class LoginActivity : SailerActivity() {
 
         /** SeaView.phase, to continue the same water. */
         const val EXTRA_SEA_PHASE = "extra_sea_phase"
+
+        /** Of waiting for the site's answer, before saying that it can take long. */
+        private const val SLOW_MILLIS = 5_000L
 
         val SCENE = SeaView.Scene(water = 84f, boatX = 0.78f, boatSize = 60f, sky = 0f)
     }

@@ -39,8 +39,9 @@ class UCursosAuthenticator(private val webView: WebView) {
     // is no real concurrency between the callback writes and the reads.
     private var mainFrameErrorSeen = false
 
+    /** [onSubmitted] is called once the site has the password and only its answer is missing. */
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun login(username: String, password: String): LoginResult {
+    suspend fun login(username: String, password: String, onSubmitted: () -> Unit = {}): LoginResult {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         CookieManager.getInstance().setAcceptCookie(true)
@@ -79,6 +80,7 @@ class UCursosAuthenticator(private val webView: WebView) {
             return LoginResult.Unexpected("No se encontró el formulario de inicio de sesión en la página")
         }
 
+        onSubmitted()
         return awaitOutcome()
     }
 
