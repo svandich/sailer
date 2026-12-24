@@ -114,6 +114,7 @@
     <string name="page_error_session">Tu sesión expiró. Vuelve a abrir la página.</string>
     <string name="page_save_failed">No se pudo guardar el cambio</string>
     <string name="page_reply">Responder</string>
+    <string name="page_people">%1$s (%2$d)</string>
     <string name="page_star_add">Agregar a Estrellas</string>
     <string name="page_star_remove">Quitar de Estrellas</string>
     <string name="page_unread">Sin leer: %1$s</string>

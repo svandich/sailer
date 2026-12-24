@@ -45,6 +45,8 @@ object PageParser {
             return SitePage(url, module, place, tabs, actions, preview(profile(tidy(blocks)), pdf), next, replyForm, contents)
         }
 
+        fun people(): List<Person> = body.select("li").mapNotNull(::person)
+
         // --- Cleaning ---
 
         private fun clean() {
@@ -221,10 +223,14 @@ object PageParser {
                     files.forEach { blocks += Block.Item(title = it.label, subtitle = label, download = it.url) }
                     continue
                 }
-                val people = value.select("li.objetoflex")
-                if (people.isNotEmpty()) {
-                    blocks += Block.Field(label, people.joinToString("<br>") { person(it)?.name?.let(::escape) ?: escape(text(it)) } +
-                        value.select("li:not(.objetoflex)").map(::text).filter { it.isNotEmpty() }.joinToString("") { "<br>" + escape(it) })
+                if (value.selectFirst("li.objetoflex") != null) {
+                    // "y 82 más...": brings the whole list.
+                    val more = value.select("li:not(.objetoflex) a[href]").firstNotNullOfOrNull { a ->
+                        SCRIPT_URL.find(a.attr("href"))?.let { Link(text(a), resolve(a, it.groupValues[1])) }
+                    }
+                    val (people, others) = value.select("li").map { (if (it.hasClass("objetoflex")) person(it) else null) to text(it) }.partition { it.first != null }
+                    val rest = others.map { it.second }.filter { it.isNotEmpty() && it != more?.label }
+                    blocks += Block.Field(label, rest.joinToString("<br>", transform = ::escape), people.mapNotNull { it.first }, more)
                     continue
                 }
                 val statuses = value.select("a.status_on, a.status_off")
@@ -627,6 +633,9 @@ object PageParser {
         }
         return "$name $year"
     }
+
+    /** Everyone in the list that [Block.Field.more] answers with. */
+    fun people(html: String, url: String): List<Person> = Reader(Jsoup.parse(html, url), url).people()
 
     /** The star the site answers with after changing one. */
     fun star(html: String, url: String): Star? {

@@ -103,8 +103,8 @@ sealed interface Block {
         val canReply: Boolean = false,
     ) : Block
 
-    /** A row of a details table. */
-    data class Field(val label: String, val html: String) : Block
+    /** A row of a details table. If it lists [people], [html] is whatever else it says and [more] answers with all of them. */
+    data class Field(val label: String, val html: String, val people: List<Person> = emptyList(), val more: Link? = null) : Block
 
     /** Who someone is: their photo and name, with what they tell about themselves. */
     data class Profile(val person: Person, val fields: List<Field>) : Block

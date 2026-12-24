@@ -54,6 +54,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         fun onStar(star: Star, result: (Star?) -> Unit)
         fun onSwitch(switch: Switch, result: (Boolean) -> Unit)
         fun onReply(post: Block.Post)
+        /** Shows everyone in a field that only lists the first few. */
+        fun onMorePeople(field: Block.Field)
         /** The page's form; always the same view, which keeps what was typed. */
         fun formView(block: Block.Form): View
         /** Shows [url] here instead of this page: a filter, a search. */
@@ -499,11 +501,35 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             textSize = 13f
             setTextColor(palette.onSurfaceMuted)
         })
-        view.addView(TextView(view.context).apply {
+        for (person in block.people) {
+            val row = LayoutInflater.from(view.context).inflate(R.layout.item_page_person, view, false)
+            row.findViewById<TextView>(R.id.name).apply {
+                text = person.name
+                openPerson(person)
+            }
+            bindImage(row.findViewById(R.id.icon), person.avatar, isRound = true)
+            bindRole(row, person.role.takeIf { person.avatar != null })
+            row.findViewById<View>(R.id.avatar).visibility = if (person.avatar == null) View.GONE else View.VISIBLE
+            row.findViewById<View>(R.id.icon).openPhoto(person)
+            view.addView(row)
+        }
+        if (block.html.isNotEmpty()) view.addView(TextView(view.context).apply {
             textSize = 16f
             setTextColor(palette.onSurface)
             // The site's headings inside a cell are just its main text.
             richText.set(this, block.html.replace(Regex("<(/?)h1"), "<$1p").replace(Regex("<(/?)h2"), "<$1p"))
+        })
+        if (block.more != null) view.addView(TextView(view.context).apply {
+            text = block.more.label
+            textSize = 16f
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(48)
+            setTextColor(palette.accentText)
+            setBackgroundResource(android.util.TypedValue().also { context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+            setOnClickListener { listener.onMorePeople(block) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            // Tall enough to tap, without leaving a gap below the text.
+            bottomMargin = -view.paddingBottom
         })
     }
 

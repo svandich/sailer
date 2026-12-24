@@ -47,6 +47,7 @@ import cl.erz.sailer.ui.theme.Palette
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.elevation.ElevationOverlayProvider
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -90,6 +91,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     private var posterPage = 0
     private var loadJob: Job? = null
     private var moreJob: Job? = null
+    private var peopleJob: Job? = null
     private var filter = ""
     private var formView: FormView? = null
     private var changesSeen = SiteChanges.count
@@ -377,7 +379,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 is Block.Item -> listOf(block.title, block.subtitle, block.person?.name, block.date) + block.pills.map { it.text } + block.cells.map { it.text }
                 is Block.Post -> listOf(block.title, block.person?.name, block.html)
                 is Block.Switches -> listOf(block.label)
-                is Block.Field -> listOf(block.label, block.html)
+                is Block.Field -> listOf(block.label, block.html) + block.people.map { it.name }
                 else -> continue
             }
             val haystack = plain((text + heading?.text).filterNotNull().joinToString(" "))
@@ -525,6 +527,50 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         sheet.behavior.skipCollapsed = true
         // A stray tap outside shouldn't throw away what's written.
         sheet.setCanceledOnTouchOutside(false)
+        sheet.show()
+    }
+
+    override fun onMorePeople(field: Block.Field) {
+        val more = field.more ?: return
+        if (peopleJob?.isActive == true) return
+        peopleJob = viewLifecycleOwner.lifecycleScope.launch {
+            binding?.swipe?.isRefreshing = true
+            try {
+                val loaded = client.page(more.url)
+                val people = withContext(Dispatchers.Default) { PageParser.people(loaded.html, loaded.url) }
+                if (people.isEmpty()) throw IOException("no people")
+                showPeople(field.label, people)
+            } catch (e: IOException) {
+                SiteNavigator.say(activity, getString(if (e is SiteClient.NotLoggedInException) R.string.page_error_session else R.string.page_error_network))
+            } finally {
+                binding?.swipe?.isRefreshing = false
+            }
+        }
+    }
+
+    private fun showPeople(label: String, people: List<Person>) {
+        val sheet = BottomSheetDialog(requireContext())
+        // The ring around the role icons is the background's colour: here, the sheet's.
+        val elevation = resources.getDimension(com.google.android.material.R.dimen.design_bottom_sheet_modal_elevation)
+        val palette = Palette.of(requireContext()).copy(
+            background = ElevationOverlayProvider(sheet.context).compositeOverlayWithThemeSurfaceColorIfNeeded(elevation),
+        )
+        val rows = PageAdapter(viewLifecycleOwner.lifecycleScope, palette, this)
+        rows.submit(people.map { Block.Item(title = it.name, url = it.url, person = it) }, isLoadingMore = false, clampPosts = true)
+        sheet.setContentView(LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            val gutter = (16 * resources.displayMetrics.density).toInt()
+            addView(TextView(context).apply {
+                text = getString(R.string.page_people, label, people.size)
+                textSize = 18f
+                setTextColor(palette.onSurface)
+                setPadding(gutter, gutter, gutter, gutter / 2)
+            })
+            addView(RecyclerView(context).apply {
+                layoutManager = LinearLayoutManager(context)
+                adapter = rows
+            })
+        })
         sheet.show()
     }
 

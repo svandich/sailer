@@ -184,6 +184,21 @@ class PageParserTest {
         assertFalse(from("uchile/2022/0/COMXX/1/").contains("·"))
     }
 
+    @Test fun fieldsListPeople() {
+        val icon = "https://static.u-cursos.cl/images/cargos/alumno.svg"
+        val field = page("""<table class="detalle"><tbody><tr><th>Participantes</th><td id="destinatarios"><ul>
+            <li class="objetoflex"><div class="cargo cargo-alumno"><img alt="Ana" class="logo avatar chica" src="/a.jpg"></div><div><h1>Ana </h1></div></li>
+            <li><a href="javascript:$('#destinatarios').html( quickAjax( '?id=1&amp;accion=destinatarios' ) );void(0);">y 82 más...</a></li><li></li></ul></td></tr></tbody></table>""",
+            "correo/detalle?id=1", "correo").blocks.single() as Block.Field
+        assertEquals("", field.html)
+        assertEquals(listOf(Person("Ana", "https://www.u-cursos.cl/a.jpg", null, Role("Alumno", icon))), field.people)
+        assertEquals(Link("y 82 más...", "${course}correo/detalle?id=1&accion=destinatarios"), field.more)
+
+        val all = PageParser.people("""<ul class="list-unstyled multi"><li><h1><img alt="Ana" class="logo avatar chica" src="/a.jpg" /> Ana </h1><h2><img src="$icon" title="Estudiante" class="cargo" /> </h2></li>
+            <li><h1><img alt="Beto" class="logo avatar chica" src="/b.jpg" /> Beto </h1><h2></h2></li></ul>""", field.more!!.url)
+        assertEquals(listOf(Person("Ana", "https://www.u-cursos.cl/a.jpg", null, Role("Estudiante", icon)), Person("Beto", "https://www.u-cursos.cl/b.jpg", null)), all)
+    }
+
     @Test fun pdfsHaveAPreview() {
         fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
             <object type="application/pdf" data="$data"></object></div></div>
