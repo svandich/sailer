@@ -54,6 +54,7 @@ import cl.erz.sailer.databinding.ActivityMainBinding
 import cl.erz.sailer.settings.AppSettings
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.site.SiteMenu
+import cl.erz.sailer.site.SitePlace
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -95,6 +96,10 @@ class MainActivity : AppCompatActivity() {
     // The SiteMenu JSON the drawer currently shows, and the job loading its icons.
     private var drawerMenuJson: String? = null
     private var drawerIconsJob: Job? = null
+
+    // The course (or other place) the open page belongs to, and its dropdown.
+    private lateinit var sectionSelector: SectionSelector
+    private var place: SitePlace? = null
 
     // Set once the user confirms "Salir": the next page load (the site's own
     // logout) ends in LoginActivity instead of triggering an automatic relogin.
@@ -154,6 +159,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun configureDrawer() {
         setSupportActionBar(binding.toolbar)
+        sectionSelector = SectionSelector(this, binding.toolbar) { openSiteUrl(it.url) }
         val toggle = ActionBarDrawerToggle(
             this, binding.drawerLayout, binding.toolbar,
             R.string.drawer_open, R.string.drawer_close
@@ -174,6 +180,33 @@ class MainActivity : AppCompatActivity() {
         // Until the first page tells us otherwise, show the menu seen last time.
         drawerMenuJson = SiteMenu.readCache(this)
         renderDrawer(drawerMenuJson?.let(SiteMenu::parse))
+    }
+
+    /** A message from the page: its side menu or its [SitePlace]. */
+    private fun onSiteMessage(json: String) {
+        if (isLoggingOut) return
+        val newPlace = SitePlace.parse(json, getString(R.string.section_history))
+        if (newPlace == null) {
+            onSiteMenu(json)
+            return
+        }
+        place = newPlace
+        sectionSelector.show(newPlace)
+        invalidateOptionsMenu()
+    }
+
+    // The course's own actions (add to favorites, set as home).
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        place?.actions?.forEachIndexed { i, action ->
+            menu.add(Menu.NONE, i, i, action.label).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        }
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        val action = place?.actions?.getOrNull(item.itemId) ?: return super.onOptionsItemSelected(item)
+        binding.webView.loadUrl(action.url)
+        return true
     }
 
     private val drawerActions = mutableMapOf<Int, () -> Unit>()
@@ -451,7 +484,7 @@ class MainActivity : AppCompatActivity() {
         // `sailerBridge` object at all.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(webView, "sailerBridge", SITE_ORIGINS) { _, message, _, isMainFrame, _ ->
-                if (isMainFrame) message.data?.let(::onSiteMenu)
+                if (isMainFrame) message.data?.let(::onSiteMessage)
             }
         }
     }
@@ -505,6 +538,7 @@ class MainActivity : AppCompatActivity() {
                     showContent()
                     syncSitePreferences()
                     view.evaluateJavascript(SiteMenu.EXTRACT_JS, null)
+                    view.evaluateJavascript(SitePlace.EXTRACT_JS, null)
                 }
             }
         }
@@ -761,13 +795,14 @@ class MainActivity : AppCompatActivity() {
         // hamburger), its side menu (#menu) and the blur it lays over the page
         // while that menu is open (#navigation::after); AboutActivity and
         // SettingsActivity replace its footer (#footer). The page's first block
-        // then no longer needs the margin that cleared the fixed top bar.
+        // then no longer needs the margin that cleared the fixed top bar. The
+        // course's heading and section dropdown are in the toolbar (SectionSelector).
         private const val HIDE_SITE_CHROME_JS = """
             (function() {
                 if (document.getElementById('sailer-style')) return;
                 var s = document.createElement('style');
                 s.id = 'sailer-style';
-                s.textContent = '#header, #toggler, #menu, #footer, #navigation::after { display: none !important; }' +
+                s.textContent = '#header, #toggler, #menu, #footer, #navigation::after, ${SitePlace.HIDDEN_SELECTORS} { display: none !important; }' +
                     ' #navigation-wrapper > :first-child { margin-top: 0 !important; }';
                 (document.head || document.documentElement).appendChild(s);
             })();

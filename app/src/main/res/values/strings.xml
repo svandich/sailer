@@ -95,4 +95,8 @@
     <string name="calendar_open_web">Ver en el sitio</string>
     <string name="calendar_error_network">No se pudo cargar el calendario. Revisa tu conexión.</string>
     <string name="calendar_error_session">No se pudo cargar el calendario: la sesión puede haber expirado.</string>
+
+    <string name="section_selector">Cambiar de sección</string>
+    <string name="section_selected">Sección actual</string>
+    <string name="section_history">Historial</string>
 </resources>

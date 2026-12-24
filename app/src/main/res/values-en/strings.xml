@@ -92,4 +92,8 @@
     <string name="calendar_open_web">View on the site</string>
     <string name="calendar_error_network">Couldn\'t load the calendar. Check your connection.</string>
     <string name="calendar_error_session">Couldn\'t load the calendar: your session may have expired.</string>
+
+    <string name="section_selector">Change section</string>
+    <string name="section_selected">Current section</string>
+    <string name="section_history">History</string>
 </resources>
