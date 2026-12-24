@@ -18,8 +18,15 @@ has none opens in the real site, so nothing is missing.
   Android Keystore key that never leaves your phone. It isn't included in
   backups.
 - **Native sections.** Forum, grades, material, assignments, mail, polls,
-  news and the rest, sized for a phone, with search, stars and downloads.
-  Switch between a course's sections from the top bar.
+  news and the rest, sized for a phone, with stars, downloads and a filter for
+  long lists. Switch between a course's sections from the top bar.
+- **Conversations you can follow.** Forum replies are drawn as a tree, so you
+  can see who answers whom, and branches fold away. Going back to the forum
+  leaves you where you were.
+- **Files without downloading them.** Preview PDFs and images, and see what's
+  inside compressed files.
+- **Attendance at a glance.** A chart of how many classes you've been to, and
+  how each one went.
 - **Native forms.** Write messages, mails and events with your phone's own
   date, time and file pickers.
 - **Native calendar.** Your schedule (Horario) and every course's calendar
@@ -27,8 +34,9 @@ has none opens in the real site, so nothing is missing.
   holidays.
 - **QR attendance.** For whoever takes the roll: a full-screen scanner that
   checks students in instantly.
-- **Your courses one tap away.** A side menu with your favorites, this
-  semester's courses, communities and institutions.
+- **Your courses one tap away.** A side menu with your schedule, favorites, this
+  semester's courses, communities and institutions, and U-Cursos's doodle on
+  special days.
 - **Your theme and language.** Ralsei, UCursos+ or Classic (the colors of the
   website), each light or dark; Spanish or English. Kept even after you sign out.
 
@@ -49,8 +57,8 @@ Requires Android 7.0 or newer.
 - Your password is only ever sent to u-cursos.cl, over HTTPS, through the
   site's own sign-in form.
 - No analytics, ads or trackers. Sailer has no servers of its own.
-- The site's own trackers are blocked too: Google Analytics, and the counter
-  that tells it who's online.
+- The site's own trackers are blocked too: Google Analytics, Google Fonts, and
+  the counter that tells it who's online.
 - Certificate errors are never ignored.
 - Signing out from the menu (Salir) deletes your saved credentials. Your
   theme and language settings stay on the phone.

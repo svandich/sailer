@@ -141,6 +141,8 @@ app/src/main/java/cl/erz/sailer/
     SiteMenu.kt               - reads the site's side menu into the native drawer
     SiteIcons.kt              - loads and caches icons, avatars and photos
     SitePlace.kt              - a course's name and sections
+    SvgText.kt                - text in the site's SVGs, for AndroidSVG
+    Trackers.kt               - what the site's pages aren't allowed to load
   ui/
     LoginActivity.kt          - native login form
     MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
@@ -148,7 +150,7 @@ app/src/main/java/cl/erz/sailer/
     SettingsActivity.kt       - language/theme preferences (opened from the drawer)
     AboutActivity.kt          - version and the site's legal links
     SectionSelector.kt        - the section menu in the top bar
-    page/                     - native pages, forms and the photo viewer
+    page/                     - native pages, forms, charts, the photo and PDF viewers
     CalendarActivity.kt       - native Horario / course Calendario (+ ui/calendar/ views)
     AttendanceScannerActivity.kt - QR attendance scanner
     theme/Palette.kt          - every color native drawing uses (see DESIGN.md)
@@ -174,6 +176,23 @@ the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
 matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,
 a style, its `AppTheme` entry, and its name in `arrays.xml`.
 
+## Conversations and lists
+
+- A forum's page always brings its whole list; with `id_mensaje` in the address,
+  `PageParser.thread` keeps only that conversation. Each message's parent is in
+  its `ul.menu a[href^=#mensaje_]`. `ui/page/ThreadLines` draws the tree,
+  `PageAdapter.fold` hides a branch.
+- `PageFragment.Spot` is where a list was: the row at the top and how many pages
+  it took to get there. It's used when a list reloads and, through the saved
+  state, when Android closes the app.
+
+## Trackers
+
+`site/Trackers.kt` answers the requests to the hosts it blocks with an empty
+file, and replaces only the socket that counts who's online: live comments use
+another one. The libraries' own telemetry (WebView metrics, ML Kit) is turned off
+in the manifest.
+
 ## Drawer and site chrome
 
 `MainActivity` is a `DrawerLayout` + `MaterialToolbar` + `NavigationView`
@@ -186,8 +205,11 @@ whose menu is built in code (`renderDrawer`) from the site's own side menu:
   font is licensed; never bundle it). `site/SiteIcons.kt` loads and caches
   the SVG icons (AndroidSVG, `cacheDir`). The last menu is cached in
   `cacheDir/site_menu.json`, so a cold start already shows it.
-- Order: header (avatar and name → profile), Inicio, Buscar (dialog →
-  `/m/buscador/?q=`), Compartir, Recargar, the site's sections (Favoritos,
+- Pulling the drawer down runs `SiteMenu.REFRESH_JS`: it fetches the home page
+  and swaps its `#menu` and `#doodle` into the current one, without reloading it
+  (something may be half written there), then reads them as usual.
+- Order: header (avatar and name → profile; the site's `#doodle`, if there is
+  one, beside them), Inicio, Mi Horario, the site's sections (Favoritos,
   the semester's courses, Comunidades, Instituciones; `li.sel` is
   highlighted, sub-lines via `itemMaxLines=2`), Contacto, Ajustes, Acerca
   (`AboutActivity`; footer links open through `MainActivity.EXTRA_URL`),
