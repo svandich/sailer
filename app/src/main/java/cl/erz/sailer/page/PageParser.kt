@@ -57,7 +57,7 @@ object PageParser {
             for (e in body.select(".only-movil")) {
                 val long = e.parent()?.children()?.filter { it !== e && it.hasClass("no-movil") && it.tagName() == e.tagName() }.orEmpty()
                 // A list only has room for the day; a page about one thing also says the hour.
-                if (long.isNotEmpty() && e.closest("table.detalle, table.form") != null) e.remove() else long.forEach { it.remove() }
+                if (long.isNotEmpty() && e.closest("table.detalle, table.form") != null && e.closest(COMMENTS) == null) e.remove() else long.forEach { it.remove() }
             }
             for (e in body.select("em.ok:has(.tooltip)")) e.replaceWith(Element("div").addClass("pill").addClass("ok").text("✓ " + text(e)))
             body.select("td[rowspan]:has(.viz)").addClass(CHART)
@@ -264,6 +264,10 @@ object PageParser {
                     blocks += Block.Field(label, rest.joinToString("<br>", transform = ::escape), people.mapNotNull { it.first }, more)
                     continue
                 }
+                value.selectFirst(COMMENTS)?.let {
+                    comments(label, it)
+                    continue
+                }
                 val statuses = value.select("a.status_on, a.status_off")
                 if (statuses.isNotEmpty()) continue
                 value.select(".boton[href]").forEach(::button)
@@ -273,6 +277,20 @@ object PageParser {
                 val html = richHtml(value)
                 if (text(value).isNotEmpty() || value.selectFirst("img") != null) blocks += Block.Field(label, html)
             }
+        }
+
+        /** What people wrote under a blog entry, as messages of their own. */
+        private fun comments(label: String, list: Element) {
+            val comments = list.select("> li").mapNotNull { li ->
+                val content = li.selectFirst(".texto") ?: return@mapNotNull null // The box to write one.
+                Block.Post(
+                    id = li.id(), title = "", url = null, person = person(li), date = text(li.selectFirst("h2")),
+                    html = richHtml(content.selectFirst(".ta") ?: content),
+                )
+            }
+            if (comments.isEmpty()) return
+            blocks += Block.Heading("$label (${comments.size})")
+            blocks += comments
         }
 
         private class Column(val label: String, val isMain: Boolean, val isSkipped: Boolean)
@@ -766,6 +784,7 @@ object PageParser {
     // A forum message's own page (`foro/o/<id>` redirects here).
     private val READERS = Regex("function lecturas\\(.*?quickAjax\\(\\s*'([^']+)'\\s*\\+", RegexOption.DOT_MATCHES_ALL)
     private val READERS_OF = Regex("lecturas\\(\\s*(\\d+)")
+    private const val COMMENTS = "ul#comentarios"
     // Marks where a chart was once its scripts are gone.
     private const val CHART = "sailer-chart"
     private const val ATTENDANCE = "asistencias2"

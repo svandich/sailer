@@ -229,6 +229,19 @@ class PageParserTest {
         assertEquals(Cell("Estado", "Inasistencia", Tone.WRONG), item.value)
     }
 
+    @Test fun commentsAreMessages() {
+        fun blocks(comments: String) = page("""<table class="form"><tbody><tr><th>Última Modificación</th><td>${time("2 Dic 2022", "02/12/22 a las 20:21 hrs.")}</td></tr>
+            <tr><th>Comentarios</th><td><script>coms.init( '1' );</script><ul id="comentarios"><li id="com"><textarea id="comentario"></textarea><iframe name="if"></iframe></li>
+            $comments</ul></td></tr></tbody></table>""", "mi_blog/detalle?id=1", "mi_blog").blocks
+        val shown = blocks("""<li id="com7"><h1><img alt="Ana" class="logo avatar chica" src="/a.jpg"> <a class="usuario" href="/usuario/1/">Ana</a></h1>
+            <h2>${time("3 Jul 2021", "03/07/21 a las 00:12 hrs.")}</h2><p class="texto"><span class="ta">Yo <b>sí</b> :D</span></p></li>""")
+        assertEquals("02/12/22 a las 20:21 hrs.", org.jsoup.Jsoup.parse((shown[0] as Block.Field).html).text())
+        assertEquals(Block.Heading("Comentarios (1)"), shown[1])
+        assertEquals(Block.Post("com7", "", null, Person("Ana", "https://www.u-cursos.cl/a.jpg", "https://www.u-cursos.cl/usuario/1/"), "3 Jul 2021", "Yo <b>sí</b> :D"), shown[2])
+        assertEquals(3, shown.size)
+        assertEquals(1, blocks("").size)
+    }
+
     @Test fun pdfsHaveAPreview() {
         fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
             <object type="application/pdf" data="$data"></object></div></div>
