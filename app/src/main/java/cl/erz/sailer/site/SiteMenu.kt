@@ -19,7 +19,11 @@ data class SiteMenu(
     val user: User?,
     val actions: List<Row>,
     val sections: List<Section>,
+    val doodle: Doodle? = null,
 ) {
+    /** The drawing the site puts up on special days, with what it's for and the page about it. */
+    data class Doodle(val image: String, val title: String, val href: String?)
+
     data class User(val name: String, val href: String, val avatar: String?) {
         /** Their Horario; the site's menu only links it for whoever has it in Favoritos. */
         val schedule: String? get() = PERSON.find(href)?.let { "${it.value}horario/" }
@@ -53,6 +57,9 @@ data class SiteMenu(
                     User(it.getString("name"), it.getString("href"), it.optStringOrNull("avatar"))
                 },
                 actions = o.getJSONArray("actions").rows(),
+                doodle = o.optJSONObject("doodle")?.let {
+                    Doodle(it.getString("image"), it.optString("title"), it.optStringOrNull("href"))
+                },
                 sections = o.getJSONArray("sections").let { a ->
                     (0 until a.length()).map { i ->
                         val s = a.getJSONObject(i)
@@ -134,7 +141,10 @@ data class SiteMenu(
                     if (g) jobs.push(render(g).then(function(d) { r.icon = d; r.glyph = true; }));
                     return r;
                 }
-                var out = { user: null, actions: [], sections: [] };
+                var out = { user: null, actions: [], sections: [], doodle: null };
+                var dd = document.getElementById('doodle');
+                var drawing = dd && /url\(["']?([^"')]+)/.exec(getComputedStyle(dd).backgroundImage);
+                if (drawing) out.doodle = { image: drawing[1], title: dd.title, href: dd.href || null };
                 var p = menu.querySelector('#widget_perfil a');
                 if (p) {
                     var av = p.querySelector('img');

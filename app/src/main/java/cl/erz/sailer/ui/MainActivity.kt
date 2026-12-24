@@ -396,12 +396,29 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         avatar.setOnClickListener { photo?.let(::startActivity) }
         avatar.isClickable = photo != null
 
+        val doodle = header.findViewById<ImageView>(R.id.drawerDoodle)
+        doodle.visibility = View.GONE
+        doodle.contentDescription = site?.doodle?.title
+        doodle.setOnClickListener {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+            site?.doodle?.href?.let(::openSiteUrl)
+        }
+        doodle.isClickable = site?.doodle?.href != null
+
         val iconSize = dp(ICON_SIZE_DP)
         val glyphTint = themeColor(androidx.appcompat.R.attr.colorControlNormal)
         drawerIconsJob = lifecycleScope.launch {
             for ((item, row) in pendingIcons) launch {
                 val bitmap = SiteIcons.load(this@MainActivity, row.icon ?: return@launch, iconSize) ?: return@launch
                 item.icon = BitmapDrawable(resources, bitmap).apply { if (row.isGlyph) setTintList(glyphTint) }
+            }
+            site?.doodle?.let {
+                launch {
+                    // Drawings come at a quarter of the size asked for.
+                    val bitmap = SiteIcons.loadImage(this@MainActivity, it.image, dp(DOODLE_SIZE_DP) * 4) ?: return@launch
+                    doodle.setImageBitmap(bitmap)
+                    doodle.visibility = View.VISIBLE
+                }
             }
             user?.avatar?.let { url ->
                 launch {
@@ -882,7 +899,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
                 if (document.getElementById('sailer-style')) return;
                 var s = document.createElement('style');
                 s.id = 'sailer-style';
-                s.textContent = '#header, #toggler, #menu, #footer, #navigation::after, ${SitePlace.HIDDEN_SELECTORS} { display: none !important; }' +
+                s.textContent = '#header, #toggler, #menu, #footer, #doodle, #navigation::after, ${SitePlace.HIDDEN_SELECTORS} { display: none !important; }' +
                     ' #navigation-wrapper > :first-child { margin-top: 0 !important; }';
                 (document.head || document.documentElement).appendChild(s);
             })();
@@ -892,6 +909,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         private const val GROUP_BOTTOM = 2
         private const val ICON_SIZE_DP = 24
         private const val AVATAR_SIZE_DP = 56
+        private const val DOODLE_SIZE_DP = 96
 
         private const val MAX_RECOVERY_ATTEMPTS = 3
         private const val INITIAL_BACKOFF_MS = 1_500L
