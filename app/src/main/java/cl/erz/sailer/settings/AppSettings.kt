@@ -24,6 +24,7 @@ object AppSettings {
     const val KEY_THEME = "theme"
     const val KEY_MODE = "theme_mode"
     const val KEY_LANGUAGE = "language"
+    private const val KEY_WELCOMED = "welcomed"
     private const val KEY_SITE_DEFAULT_LANGUAGE = "site_default_language"
 
     /** Follow the system's language instead of a fixed one. */
@@ -43,6 +44,13 @@ object AppSettings {
 
     fun mode(context: Context): ThemeMode =
         ThemeMode.of(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_MODE, null))
+
+    /** Whether WelcomeActivity is over, or was never needed: whoever had signed in before it existed. */
+    fun isWelcomed(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_WELCOMED, false)
+
+    fun setWelcomed(context: Context) =
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean(KEY_WELCOMED, true).apply()
 
     fun saveTheme(context: Context, theme: AppTheme, mode: ThemeMode) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()

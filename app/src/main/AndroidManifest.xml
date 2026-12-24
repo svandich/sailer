@@ -35,6 +35,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Changes language and mode while it's on screen: recreating it would cut its animations. -->
+        <activity
+            android:name=".ui.WelcomeActivity"
+            android:configChanges="locale|layoutDirection|uiMode|orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Sailer"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
         <activity
             android:name=".ui.LoginActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

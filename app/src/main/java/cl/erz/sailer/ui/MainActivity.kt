@@ -126,9 +126,14 @@ class MainActivity : SailerActivity(), PageFragment.Host {
 
         credentialStore = SecureCredentialStore(this)
         if (!credentialStore.hasSavedCredentials()) {
-            goToLogin(sessionExpired = false)
+            if (AppSettings.isWelcomed(this)) goToLogin(sessionExpired = false)
+            else {
+                startActivity(Intent(this, WelcomeActivity::class.java))
+                finish()
+            }
             return
         }
+        if (!AppSettings.isWelcomed(this)) AppSettings.setWelcomed(this)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)

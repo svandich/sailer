@@ -3,7 +3,12 @@
     <string name="app_name" translatable="false">Sailer</string>
     <string name="login_subtitle">Inicia sesión con tu cuenta de U-Cursos</string>
 
-    <string name="hint_username">Usuario o correo</string>
+    <string name="login_loading">Iniciando sesión…</string>
+    <string name="welcome_subtitle">U-Cursos, viento en popa</string>
+    <string name="welcome_language">Elige tu idioma</string>
+    <string name="welcome_theme">Elige tu tema</string>
+    <string name="welcome_next">Continuar</string>
+    <string name="hint_username">Usuario</string>
     <string name="hint_password">Contraseña</string>
     <string name="action_login">Iniciar sesión</string>
     <string name="action_retry">Reintentar</string>

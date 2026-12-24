@@ -1,13 +1,23 @@
 package cl.erz.sailer.ui
 
+import android.animation.ObjectAnimator
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import androidx.core.view.WindowCompat
+import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import cl.erz.sailer.R
 import cl.erz.sailer.auth.LoginResult
 import cl.erz.sailer.auth.SecureCredentialStore
 import cl.erz.sailer.auth.UCursosAuthenticator
 import cl.erz.sailer.databinding.ActivityLoginBinding
+import cl.erz.sailer.ui.theme.Palette
+import cl.erz.sailer.ui.theme.SeaView
 import kotlinx.coroutines.launch
 
 /**
@@ -30,15 +40,64 @@ class LoginActivity : SailerActivity() {
         credentialStore = SecureCredentialStore(this)
 
         val prefillUsername = intent.getStringExtra(EXTRA_PREFILL_USERNAME)
-            ?: credentialStore.read()?.username
+            ?: if (credentialStore.hasSavedCredentials()) credentialStore.read()?.username else null
         if (!prefillUsername.isNullOrEmpty()) {
             binding.usernameField.setText(prefillUsername)
         }
         if (intent.getBooleanExtra(EXTRA_SESSION_EXPIRED, false)) {
-            binding.sessionExpiredBanner.visibility = android.view.View.VISIBLE
+            binding.sessionExpiredBanner.visibility = View.VISIBLE
         }
 
         binding.loginButton.setOnClickListener { attemptLogin() }
+        showSea(savedInstanceState == null)
+    }
+
+    /** The boat sails in from [WelcomeActivity], or just into view. */
+    private fun showSea(arriving: Boolean) {
+        val palette = Palette.of(this)
+        val sea = binding.sea
+        sea.palette = palette
+        sea.phase = intent.getFloatExtra(EXTRA_SEA_PHASE, 0f)
+        window.statusBarColor = palette.background
+        WindowCompat.getInsetsController(window, binding.root).isAppearanceLightStatusBars = !palette.isDark
+
+        // Hidden when the form needs its room: with the keyboard open, sideways, or with large text.
+        binding.root.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val fits = binding.form.height <= bottom - top
+            window.navigationBarColor = if (fits) SeaView.waterColor(palette) else palette.background
+            sea.animate().alpha(if (fits) 1f else 0f).setDuration(150).start()
+        }
+
+        sea.scene = SCENE
+        if (!arriving || !sea.moves) return
+        sea.scene = SCENE.copy(boatX = -0.2f)
+        sea.sailTo(SCENE, 1500, DecelerateInterpolator(1.6f))
+        val density = resources.displayMetrics.density
+        binding.form.children.filter { it.visibility == View.VISIBLE }.forEachIndexed { i, view ->
+            view.alpha = 0f
+            view.translationY = 50 * density
+            view.animate().alpha(1f).translationY(0f).setStartDelay(150L + i * 70).setDuration(550)
+                .setInterpolator(OvershootInterpolator(1.1f)).start()
+        }
+        binding.appIcon.scaleX = 0.2f
+        binding.appIcon.scaleY = 0.2f
+        binding.appIcon.rotation = -40f
+        binding.appIcon.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(800).setInterpolator(OvershootInterpolator(2.4f)).start()
+    }
+
+    private fun sailAway() {
+        // Turning the phone now would start this screen over.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        binding.form.animate().alpha(0f).setStartDelay(0).setDuration(350).start()
+        binding.sea.sailTo(SCENE.copy(boatX = 1.2f), 750, AccelerateInterpolator(1.4f), ::openMain)
+    }
+
+    private fun openMain() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        finish()
     }
 
     private fun attemptLogin() {
@@ -57,11 +116,8 @@ class LoginActivity : SailerActivity() {
             when (result) {
                 is LoginResult.Success -> {
                     credentialStore.save(username, password)
-                    startActivity(
-                        Intent(this@LoginActivity, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                    finish()
+                    binding.loginButton.isEnabled = false
+                    sailAway()
                 }
 
                 is LoginResult.InvalidCredentials ->
@@ -77,20 +133,29 @@ class LoginActivity : SailerActivity() {
     }
 
     private fun setLoading(loading: Boolean) {
-        binding.loginProgress.visibility = if (loading) android.view.View.VISIBLE else android.view.View.GONE
+        // Full sail ahead meanwhile.
+        binding.sea.speed = if (loading) 5f else 1f
+        binding.loginButton.setText(if (loading) R.string.login_loading else R.string.action_login)
+        binding.loginButton.alpha = if (loading) 0.6f else 1f
         binding.loginButton.isEnabled = !loading
         binding.usernameField.isEnabled = !loading
         binding.passwordField.isEnabled = !loading
-        if (loading) binding.errorText.visibility = android.view.View.GONE
+        if (loading) binding.errorText.visibility = View.GONE
     }
 
     private fun showError(message: String) {
         binding.errorText.text = message
-        binding.errorText.visibility = android.view.View.VISIBLE
+        binding.errorText.visibility = View.VISIBLE
+        ObjectAnimator.ofFloat(binding.errorText, View.TRANSLATION_X, 0f, -18f, 18f, -12f, 12f, -6f, 6f, 0f).setDuration(420).start()
     }
 
     companion object {
         const val EXTRA_PREFILL_USERNAME = "extra_prefill_username"
         const val EXTRA_SESSION_EXPIRED = "extra_session_expired"
+
+        /** SeaView.phase, to continue the same water. */
+        const val EXTRA_SEA_PHASE = "extra_sea_phase"
+
+        val SCENE = SeaView.Scene(water = 84f, boatX = 0.78f, boatSize = 60f, sky = 0f)
     }
 }

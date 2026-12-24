@@ -144,6 +144,7 @@ app/src/main/java/cl/erz/sailer/
     SvgText.kt                - text in the site's SVGs, for AndroidSVG
     Trackers.kt               - what the site's pages aren't allowed to load
   ui/
+    WelcomeActivity.kt        - first launch: language, then theme, then LoginActivity
     LoginActivity.kt          - native login form
     MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
     SailerActivity.kt         - base of every screen but the scanner: applies the theme
@@ -156,6 +157,8 @@ app/src/main/java/cl/erz/sailer/
     AttendanceScannerActivity.kt - QR attendance scanner
     theme/Palette.kt          - every color native drawing uses (see DESIGN.md)
     theme/ThemePreview.kt     - the small phone that shows a theme
+    theme/ThemePicker.kt      - the swipe through them, for ThemePickerActivity and WelcomeActivity
+    theme/SeaView.kt          - the boat sailing behind WelcomeActivity and LoginActivity
 ```
 
 ## Language and theme
@@ -178,7 +181,11 @@ the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
 matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,
 a style, and its `AppTheme` entry with its name and one line about it.
 
-The theme is picked in `ThemePickerActivity`: one phone per theme, drawn by
+`WelcomeActivity` is shown once, to whoever has no saved login and hasn't been
+through it (`AppSettings.isWelcomed`). To see it again without losing your login,
+install a copy with another `applicationIdSuffix`.
+
+The theme is picked in `ThemePickerActivity` (or `WelcomeActivity`), with `ThemePicker`: one phone per theme, drawn by
 `ThemePreview` from the theme's `Palette`, on a screen that blends its own colors
 between the two themes the swipe is at. A new theme shows up there by itself.
 

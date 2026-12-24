@@ -3,6 +3,7 @@ package cl.erz.sailer.auth
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import java.io.File
 
 data class SavedCredentials(val username: String, val password: String)
 
@@ -52,7 +53,10 @@ class SecureCredentialStore(context: Context) {
         return SavedCredentials(username, password)
     }
 
-    fun hasSavedCredentials(): Boolean = prefs.contains(KEY_USERNAME) && prefs.contains(KEY_PASSWORD)
+    /** Without setting up the encryption, which is slow the first time, if nothing was ever saved. */
+    fun hasSavedCredentials(): Boolean =
+        File(appContext.dataDir, "shared_prefs/$PREFS_FILE_NAME.xml").exists() &&
+            prefs.contains(KEY_USERNAME) && prefs.contains(KEY_PASSWORD)
 
     fun clear() {
         prefs.edit().clear().apply()

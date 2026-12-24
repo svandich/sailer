@@ -1,6 +1,7 @@
 package cl.erz.sailer.ui.theme
 
 import android.content.Context
+import android.graphics.Color
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
@@ -33,6 +34,8 @@ data class Palette(
     @ColorInt val toolbar: Int,
     @ColorInt val onToolbar: Int,
     @ColorInt val statusBar: Int,
+    /** [SeaView]'s water: the primary color, or the blue of [info] where that is red. */
+    @ColorInt val sea: Int,
 ) {
     /** Whether content sits on a dark background - decided by the colors, not by night mode. */
     val isDark: Boolean get() = ColorUtils.calculateLuminance(background) < 0.5
@@ -65,6 +68,7 @@ data class Palette(
             toolbar = mix(toolbar, other.toolbar),
             onToolbar = mix(onToolbar, other.onToolbar),
             statusBar = mix(statusBar, other.statusBar),
+            sea = mix(sea, other.sea),
         )
     }
 
@@ -75,8 +79,10 @@ data class Palette(
                 val a = theme.obtainStyledAttributes(intArrayOf(attr))
                 return try { a.getColor(0, 0xFF888888.toInt()) } finally { a.recycle() }
             }
+            val primary = color(androidx.appcompat.R.attr.colorPrimary)
+            val info = color(R.attr.sailerInfo)
             return Palette(
-                primary = color(androidx.appcompat.R.attr.colorPrimary),
+                primary = primary,
                 accent = color(androidx.appcompat.R.attr.colorAccent),
                 onAccent = color(R.attr.sailerOnAccent),
                 accentText = color(R.attr.sailerAccentText),
@@ -91,10 +97,11 @@ data class Palette(
                 now = color(R.attr.sailerNow),
                 ok = color(R.attr.sailerOk),
                 wrong = color(R.attr.sailerWrong),
-                info = color(R.attr.sailerInfo),
+                info = info,
                 toolbar = color(R.attr.sailerToolbar),
                 onToolbar = color(R.attr.sailerOnToolbar),
                 statusBar = color(androidx.appcompat.R.attr.colorPrimaryDark),
+                sea = if (Color.red(primary) > Color.blue(primary) && Color.red(primary) > Color.green(primary)) info else primary,
             )
         }
     }

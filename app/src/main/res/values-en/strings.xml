@@ -2,7 +2,12 @@
 <resources>
     <string name="login_subtitle">Sign in with your U-Cursos account</string>
 
-    <string name="hint_username">Username or email</string>
+    <string name="login_loading">Signing in…</string>
+    <string name="welcome_subtitle">U-Cursos, smooth sailing</string>
+    <string name="welcome_language">Choose your language</string>
+    <string name="welcome_theme">Choose your theme</string>
+    <string name="welcome_next">Continue</string>
+    <string name="hint_username">Username</string>
     <string name="hint_password">Password</string>
     <string name="action_login">Sign in</string>
     <string name="action_retry">Retry</string>
