@@ -174,6 +174,16 @@ class PageParserTest {
         assertEquals(SiteForm.Option("a", "Apellidos", "Social"), (form.fields[5] as SiteForm.Choice).options.single())
     }
 
+    @Test fun courseFieldsTellTheSemester() {
+        fun from(path: String) = (page("""<table class="detalle"><tbody><tr><th>Enviado desde</th><td>
+            <h1><a href="https://www.u-cursos.cl/$path">Nombre</a></h1><h2>XX1001-1</h2></td></tr></tbody></table>""", "correo/o/1", "correo")
+            .blocks.single() as Block.Field).html
+        assertTrue(from("ingenieria/2026/1/XX1001/1/").contains("XX1001-1 · Otoño 2026"))
+        assertTrue(from("ingenieria/2025/2/XX1001/1/").contains("XX1001-1 · Primavera 2025"))
+        assertTrue(from("ingenieria/2026/3/XX1001/1/").contains("XX1001-1 · Verano 2026"))
+        assertFalse(from("uchile/2022/0/COMXX/1/").contains("·"))
+    }
+
     @Test fun pdfsHaveAPreview() {
         fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
             <object type="application/pdf" data="$data"></object></div></div>

@@ -231,6 +231,8 @@ object PageParser {
                 if (statuses.isNotEmpty()) continue
                 value.select(".boton[href]").forEach(::button)
                 value.select(".boton, .stats").remove()
+                // A course's name and code are the same every year: its link tells which one it is.
+                value.selectFirst("h1 a[href]")?.let { semester(it.absUrl("href")) }?.let { value.selectFirst("h2")?.appendText(" · $it") }
                 val html = richHtml(value)
                 if (text(value).isNotEmpty() || value.selectFirst("img") != null) blocks += Block.Field(label, html)
             }
@@ -610,6 +612,21 @@ object PageParser {
     }
 
     // --- Shared ---
+
+    // .../<institution>/<year>/<semester>/<code>/<section>/, a course's own page.
+    private val COURSE_ROOT = Regex("^https://(?:www\\.)?u-cursos\\.cl/[^/]+/(\\d{4})/(\\d+)/[^/]+/\\d+/?$")
+
+    /** "Otoño 2026", as the site's menu names it; null if [url] isn't a course's (communities have semester 0). */
+    private fun semester(url: String): String? {
+        val (year, number) = COURSE_ROOT.find(url)?.destructured ?: return null
+        val name = when (number) {
+            "1" -> "Otoño"
+            "2" -> "Primavera"
+            "3" -> "Verano"
+            else -> return null
+        }
+        return "$name $year"
+    }
 
     /** The star the site answers with after changing one. */
     fun star(html: String, url: String): Star? {
