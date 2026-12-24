@@ -23,8 +23,8 @@ data class SitePlace(
         /** The key that tells this message apart from SiteMenu's on the same bridge. */
         private const val KEY = "place"
 
-        // `/<institution>/<year>/<semester>/<code>/<section>/`: a course or a community.
-        private val COURSE = Regex("^https://(?:www\\.)?u-cursos\\.cl/[^/]+/\\d{4}/\\d+/[^/]+/\\d+/")
+        // `/<institution>/<year>/<semester>/<code>/<section>/`: a course or a community, or a group in one.
+        private val COURSE = Regex("^https://(?:www\\.)?u-cursos\\.cl/[^/]+/\\d{4}/\\d+/[^/]+/\\d+/(?:grupos/\\d+/\\d+/)?")
         private val HISTORY_PATH = Regex("/historial/?$")
         private val ICON_NAME = Regex("(/servicios/)[a-z0-9_]+?(_v\\d+\\.svg)$")
 

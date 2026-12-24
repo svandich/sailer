@@ -383,7 +383,9 @@ object PageParser {
             val star = star(e)
             val download = e.selectFirst("a.download[href]")?.takeUnless(::isScript)?.absUrl("href")
             val site = e.select("a.hover[href^=http], a.link[href^=http]").firstOrNull()?.absUrl("href")
-            val links = e.select("a.stats[href]").map { Link(text(it), it.absUrl("href")) } + contact(e)
+            val links = e.select("a.stats[href]").map { Link(text(it), it.absUrl("href")) } + contact(e) +
+                // The user's groups in a course.
+                e.select(".grupos a[href]").map { Link(text(it), it.absUrl("href")) }
             val detail = e.select("p.detalle, dl.detalle").joinToString("<br>") { d ->
                 d.select("dt").forEach { it.tagName("b") }
                 d.select("dd").forEach { it.tagName("p") }

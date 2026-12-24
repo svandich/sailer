@@ -38,6 +38,7 @@ internal class FormReader(private val form: Element, private val url: String) {
 
     private fun rows() {
         val seen = mutableSetOf<Element>()
+        var category = ""
         for (row in form.select("tr")) {
             if (row.parents().any { it in seen }) continue
             seen += row
@@ -46,6 +47,24 @@ internal class FormReader(private val form: Element, private val url: String) {
             if (row.hasClass("separador")) {
                 val note = text(cell.selectFirst("em")).replaceFirstChar(Char::uppercase)
                 fields += Section(text(cell.clone().apply { select("em").remove() }).ifEmpty { note }, group, note)
+                continue
+            }
+            val cells = row.select("> td")
+            if (cells.size > 1 && row.selectFirst("> th") == null) {
+                // A list with something to choose in each row, under its category.
+                val columns = row.closest("table")?.select("> thead > tr > th").orEmpty()
+                val group = cells.getOrNull(columns.indexOfFirst { it.hasClass("group") })
+                val main = cells.firstOrNull { it.selectFirst("h1") != null } ?: cells[0]
+                if (group != null && text(group) != category) {
+                    category = text(group)
+                    fields += Section(category)
+                }
+                // Only the last cell is read: anything in the others would be lost when sending.
+                if (cells.dropLast(1).any { it.selectFirst("input, select, textarea") != null }) isComplete = false
+                val at = fields.size
+                read(cells[cells.size - 1], text(main.selectFirst("h1") ?: main), false, null)
+                val note = text(main.selectFirst("h2"))
+                (fields.getOrNull(at) as? Choice)?.let { fields[at] = it.copy(note = note) }
                 continue
             }
             val label = text(row.selectFirst("> th"))
@@ -79,6 +98,8 @@ internal class FormReader(private val form: Element, private val url: String) {
                 e.hasClass("html_select_otro") -> Unit
                 // The visible half of a date; the hidden one before it is what's sent.
                 e.hasClass("date") -> Unit
+                // Another way to upload files, only used to contact the developers.
+                name == "_file2" -> isComplete = false
                 name.isEmpty() -> if (e.attr("type") == "file") isComplete = false
                 // Looks people up as you type; and lists to pick several from.
                 name == "q" || (e.tagName() == "select" && e.hasAttr("multiple")) -> isComplete = false

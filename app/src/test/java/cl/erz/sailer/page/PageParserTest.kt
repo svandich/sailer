@@ -382,4 +382,34 @@ class PageParserTest {
         assertFalse(SiteRoutes.isNative("https://www.u-cursos.cl.example.com/foro/"))
         assertTrue(SiteRoutes.isDownload("${course}datos_curso/bajar_programa?id=1"))
     }
+
+    @Test fun visibilityOfAGroupsSections() {
+        val form = (page(
+            """<form method="post"><table><thead><tr><th>Nº</th><th class="group">Categoría</th><th>Servicio</th><th>Visibilidad</th></tr></thead><tbody>
+               <tr><td>1</td><td>Académico</td><td><h1>Enlaces</h1><h2>Enlaces a sitios.</h2></td><td><select name="v[3]"><option value="1">Grupo</option><option value="0" selected>Desactivado</option></select></td></tr>
+               <tr><td>2</td><td>Académico</td><td><h1>Material</h1></td><td><select name="v[5]"><option value="1">Grupo</option></select></td></tr></tbody></table>
+               <input type="submit" value="Guardar"></form>""", "servicios_comunidades/visibilidades", "servicios_comunidades",
+        ).blocks.single() as Block.Form).form
+        assertTrue(form.isComplete)
+        assertEquals(listOf("Académico", "Enlaces", "Material"), form.fields.map { it.label })
+        val links = form.fields[1] as SiteForm.Choice
+        assertEquals("0" to "Enlaces a sitios.", links.selected to links.note)
+    }
+
+    @Test fun formWithControlsAllOverARowIsLeftToTheSite() {
+        val form = page("""<form method="post"><table><tr><td><input type="checkbox" name="a" value="1"></td><td><input type="text" name="b"></td></tr></table><input type="submit" value="Guardar"></form>""")
+        assertFalse((form.blocks.single() as Block.Form).form.isComplete)
+    }
+
+    @Test fun formWithAnUnknownUploadIsLeftToTheSite() {
+        val form = page("""<form method="post"><table><tr><th>Archivo</th><td><input type="hidden" name="_file2" value="1"><input type="hidden" name="archivo"></td></tr></table><input type="submit" value="Enviar"></form>""")
+        assertFalse((form.blocks.single() as Block.Form).form.isComplete)
+    }
+
+    @Test fun groupsAreNativeAndHaveAHistoryOfTheirOwn() {
+        val group = "${course}grupos/1/8/"
+        assertTrue(SiteRoutes.isNative(group))
+        val sections = SitePlace.withHistory(listOf(SitePlace.Section("Foro", "${group}foro/", null, true)), "Historial")
+        assertEquals("${group}historial/", sections[1].url)
+    }
 }
