@@ -156,6 +156,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     override fun onResume() {
         super.onResume()
+        if (binding != null) adapter.showOpenings()
         // Something was saved in a screen opened from this one.
         if (changesSeen != SiteChanges.count && formView == null && page != null && !isHidden) reload()
         changesSeen = SiteChanges.count

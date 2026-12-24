@@ -24,6 +24,7 @@ import cl.erz.sailer.page.Block
 import cl.erz.sailer.page.Link
 import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.Role
+import cl.erz.sailer.page.Openings
 import cl.erz.sailer.page.Pill
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
@@ -63,7 +64,9 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private var isLoadingMore = false
     private var clampPosts = true
     private val expanded = mutableSetOf<Block>()
-    private val opened = mutableSetOf<String>()
+    // Which openings the blocks on screen already know about.
+    private var openingsSeen = Openings.count
+    private var openingsShown = Openings.count
     // The state of stars and switches changed here since the page was loaded.
     private val stars = mutableMapOf<String, Star>()
     private val switches = mutableMapOf<String, Boolean>()
@@ -91,14 +94,32 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         stars.clear()
         switches.clear()
         expanded.clear()
-        opened.clear()
+        openingsSeen = Openings.count
+        openingsShown = Openings.count
     }
 
     /** What's unread stops being so once opened, before the site is asked again. */
     private fun open(block: Block, url: String) {
+        Openings.add(url)
         listener.onUrl(url)
-        if (opened.add(url)) blocks.indexOf(block).takeIf { it >= 0 }?.let(::notifyItemChanged)
+        blocks.indexOf(block).takeIf { it >= 0 }?.let(::notifyItemChanged)
     }
+
+    /** Catches up with what was opened from other screens. */
+    fun showOpenings() {
+        if (openingsShown == Openings.count) return
+        openingsShown = Openings.count
+        blocks.forEachIndexed { i, block ->
+            val isOpened = when (block) {
+                is Block.Item -> block.isUnread && isOpened(block.url)
+                is Block.Post -> block.isUnread && isOpened(block.url)
+                else -> false
+            }
+            if (isOpened) notifyItemChanged(i)
+        }
+    }
+
+    private fun isOpened(url: String?) = url != null && Openings.isAfter(url, openingsSeen)
 
     /** Marks [view] with a dot beside its picture, or beside its title without one. */
     private fun bindUnread(view: View, title: TextView, isUnread: Boolean, hasPicture: Boolean) {
@@ -209,7 +230,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     // --- Rows ---
 
     private fun bindItem(view: View, item: Block.Item, holder: Holder) {
-        val isUnread = item.isUnread && item.url !in opened
+        val isUnread = item.isUnread && !isOpened(item.url)
         view.findViewById<TextView>(R.id.title).apply {
             text = item.title
             typeface = if (isUnread) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -293,7 +314,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindStar(view.findViewById(R.id.star), post.star)
         view.setOnClickListener { post.url?.let { open(post, it) } }
         view.isClickable = isPreview
-        val isUnread = post.isUnread && (post.url == null || post.url !in opened)
+        val isUnread = post.isUnread && !isOpened(post.url)
         bindUnread(view, view.findViewById(if (post.title.isEmpty()) R.id.name else R.id.title), isUnread, hasPicture = post.title.isEmpty() && person?.avatar != null)
         view.setBackgroundColor(if (isUnread) palette.withAlpha(palette.accent, 0.08f) else android.graphics.Color.TRANSPARENT)
     }
