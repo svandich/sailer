@@ -24,6 +24,8 @@ class ImageActivity : SailerActivity() {
     private lateinit var image: ImageView
     private val matrix = Matrix()
     private var fit = 1f
+    // How large it starts, if not as large as the screen.
+    private var maxSize = Float.MAX_VALUE
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +34,9 @@ class ImageActivity : SailerActivity() {
         val binding = ActivityImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = ""
+        val person = intent.getStringExtra(EXTRA_PERSON)
+        supportActionBar?.title = person.orEmpty()
+        if (person != null) maxSize = PERSON_SIZE_DP * resources.displayMetrics.density
         binding.toolbar.setNavigationOnClickListener { finish() }
         if (SiteRoutes.isSite(url)) {
             addMenuProvider(object : androidx.core.view.MenuProvider {
@@ -87,7 +91,8 @@ class ImageActivity : SailerActivity() {
     private fun center() {
         val drawable = image.drawable ?: return
         if (image.width == 0) return
-        fit = minOf(image.width.toFloat() / drawable.intrinsicWidth, image.height.toFloat() / drawable.intrinsicHeight)
+        fit = minOf(image.width.toFloat() / drawable.intrinsicWidth, image.height.toFloat() / drawable.intrinsicHeight,
+            maxSize / maxOf(drawable.intrinsicWidth, drawable.intrinsicHeight))
         matrix.setScale(fit, fit)
         settle()
     }
@@ -116,6 +121,12 @@ class ImageActivity : SailerActivity() {
 
     companion object {
         private const val EXTRA_URL = "extra_url"
-        fun intent(context: Context, url: String): Intent = Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url)
+        private const val EXTRA_PERSON = "extra_person"
+        // The site keeps people's photos at 80x80: across the whole screen they'd be a blur.
+        private const val PERSON_SIZE_DP = 280
+
+        /** [person] is whose photo it is, if it's someone's. */
+        fun intent(context: Context, url: String, person: String? = null): Intent =
+            Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url).putExtra(EXTRA_PERSON, person)
     }
 }

@@ -133,6 +133,13 @@ class PageParserTest {
         assertEquals("<svg fill='#123456' width='1pt'><g fill='#123456'/><rect fill='#123456' stroke='#123456'/><g fill='#ff0000'/><g fill='#fff000'/></svg>", Formula.recolor(svg, "#123456"))
     }
 
+    @Test fun initialsAreNotAPhoto() {
+        val photo = "https://static.u-cursos.cl/r/usuario/1/datos_usuario/av_1.jpg"
+        assertEquals(photo, Person("Ana", photo, null).photo)
+        assertNull(Person("Ana", "https://static.u-cursos.cl/images/siglas/A.svg", null).photo)
+        assertNull(Person("Ana", null, null).photo)
+    }
+
     @Test fun frontPageNewsAreCompleted() {
         val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
         val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")

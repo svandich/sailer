@@ -114,6 +114,7 @@
     <string name="page_star_add">Add to Stars</string>
     <string name="page_star_remove">Remove from Stars</string>
     <string name="page_photo">Photo</string>
+    <string name="page_photo_of">Photo of %1$s</string>
     <string name="page_filter">Search this list</string>
     <string name="page_filter_all">All categories</string>
     <string name="page_filter_empty">Nothing matches your search</string>

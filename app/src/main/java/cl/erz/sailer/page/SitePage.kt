@@ -32,7 +32,14 @@ data class Link(
     val needsConfirmation: Boolean = false,
 )
 
-data class Person(val name: String, val avatar: String?, val url: String?, val role: Role? = null)
+data class Person(val name: String, val avatar: String?, val url: String?, val role: Role? = null) {
+    /** [avatar], unless it's the initials the site draws for whoever has no photo. */
+    val photo: String? get() = avatar?.takeIf { isPhoto(it) }
+
+    companion object {
+        fun isPhoto(avatar: String): Boolean = "/images/siglas/" !in avatar
+    }
+}
 
 /** What someone is in the course ("Estudiante", "Profesor de Cátedra"), with the site's icon for it. */
 data class Role(val name: String, val icon: String)

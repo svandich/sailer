@@ -51,6 +51,8 @@ import cl.erz.sailer.auth.UCursosAuthenticator
 import cl.erz.sailer.calendar.CalendarRepository
 import cl.erz.sailer.databinding.ActivityMainBinding
 import cl.erz.sailer.page.SitePage
+import cl.erz.sailer.page.Person
+import cl.erz.sailer.ui.page.ImageActivity
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.ui.page.PageFragment
 import cl.erz.sailer.ui.page.SiteNavigator
@@ -386,6 +388,10 @@ class MainActivity : SailerActivity(), PageFragment.Host {
             header.isClickable = false
         }
         if (user?.avatar == null) avatar.visibility = View.GONE
+        // As everywhere: the photo opens itself, the rest of the header the profile.
+        val photo = user?.avatar?.takeIf(Person::isPhoto)
+        avatar.setOnClickListener { if (photo != null) startActivity(ImageActivity.intent(this, photo, user.name)) }
+        avatar.isClickable = photo != null
 
         val iconSize = dp(ICON_SIZE_DP)
         val glyphTint = themeColor(androidx.appcompat.R.attr.colorControlNormal)

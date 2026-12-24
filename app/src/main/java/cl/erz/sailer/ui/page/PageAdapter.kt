@@ -44,6 +44,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         fun onLink(link: Link)
         fun onDownload(url: String)
         fun onImage(url: String)
+        fun onPhoto(person: Person)
         /** Runs the action and hands back the star as the site left it, or null if it failed. */
         fun onStar(star: Star, result: (Star?) -> Unit)
         fun onSwitch(switch: Switch, result: (Boolean) -> Unit)
@@ -203,6 +204,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
         bindRole(view, item.person?.role.takeIf { item.icon == null && avatar != null })
         view.findViewById<View>(R.id.avatar).visibility = icon.visibility
+        icon.openPhoto(item.person.takeIf { item.icon == null })
 
         bindPills(view.findViewById(R.id.pills), item.pills, item.cells.map { cell ->
             Pill(listOf(cell.label, cell.text).filter { it.isNotEmpty() }.joinToString(": "), cell.tone)
@@ -252,7 +254,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindImage(view.findViewById(R.id.icon), person?.avatar, isRound = true)
         bindRole(view, person?.role.takeIf { person?.avatar != null })
         view.findViewById<View>(R.id.avatar).visibility = if (person?.avatar == null) View.GONE else View.VISIBLE
-        view.findViewById<View>(R.id.icon).openPerson(person)
+        view.findViewById<View>(R.id.icon).openPhoto(person)
         view.findViewById<View>(R.id.name).openPerson(person)
         view.findViewById<TextView>(R.id.content).apply {
             maxLines = if (isPreview && clampPosts) PREVIEW_LINES else Int.MAX_VALUE
@@ -266,6 +268,15 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         view.setOnClickListener { post.url?.let(listener::onUrl) }
         view.isClickable = isPreview
         view.setBackgroundColor(if (post.isUnread) palette.withAlpha(palette.accent, 0.08f) else android.graphics.Color.TRANSPARENT)
+    }
+
+    /** The photo opens itself; the profile is the name's. */
+    private fun View.openPhoto(person: Person?) {
+        val hasPhoto = person?.photo != null
+        setOnClickListener { person?.takeIf { hasPhoto }?.let(listener::onPhoto) }
+        isClickable = hasPhoto
+        contentDescription = if (hasPhoto) context.getString(R.string.page_photo_of, person?.name) else null
+        importantForAccessibility = if (hasPhoto) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
     private fun View.openPerson(person: Person?) {

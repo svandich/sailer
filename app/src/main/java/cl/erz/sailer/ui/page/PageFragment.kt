@@ -39,6 +39,7 @@ import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
 import cl.erz.sailer.page.News
+import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.Tone
 import cl.erz.sailer.ui.CalendarActivity
 import cl.erz.sailer.ui.theme.Palette
@@ -397,6 +398,9 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     override fun onDownload(url: String) = SiteNavigator.download(activity, url)
     override fun onImage(url: String) = startActivity(ImageActivity.intent(requireContext(), url))
+    override fun onPhoto(person: Person) {
+        person.photo?.let { startActivity(ImageActivity.intent(requireContext(), it, person.name)) }
+    }
     override fun onReload(url: String) = load(url)
 
     private fun mainAction(page: SitePage) =

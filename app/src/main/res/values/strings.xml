@@ -117,6 +117,7 @@
     <string name="page_star_add">Agregar a Estrellas</string>
     <string name="page_star_remove">Quitar de Estrellas</string>
     <string name="page_photo">Foto</string>
+    <string name="page_photo_of">Foto de %1$s</string>
     <string name="page_filter">Buscar en la lista</string>
     <string name="page_filter_all">Todas las categorías</string>
     <string name="page_filter_empty">Nada coincide con tu búsqueda</string>
