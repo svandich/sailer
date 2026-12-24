@@ -32,7 +32,10 @@ data class Link(
     val needsConfirmation: Boolean = false,
 )
 
-data class Person(val name: String, val avatar: String?, val url: String?)
+data class Person(val name: String, val avatar: String?, val url: String?, val role: Role? = null)
+
+/** What someone is in the course ("Estudiante", "Profesor de Cátedra"), with the site's icon for it. */
+data class Role(val name: String, val icon: String)
 
 enum class Tone { NONE, OK, WARN, WRONG, INFO }
 

@@ -567,7 +567,17 @@ object PageParser {
             val avatar = e.selectFirst("img.avatar, img.foto")
             val name = text(a).ifEmpty { avatar?.attr("alt").orEmpty() }
             if (name.isEmpty()) return null
-            return Person(name, avatar?.absUrl("src")?.ifEmpty { null }, a?.absUrl("href"))
+            return Person(name, avatar?.absUrl("src")?.ifEmpty { null }, a?.absUrl("href"), role(e))
+        }
+
+        /** An icon next to the name or, where a conversation starts, only a class around the photo. */
+        private fun role(e: Element): Role? {
+            e.selectFirst("img.cargo[src]")?.let { return Role(it.attr("title"), it.absUrl("src")) }
+            val id = e.selectFirst("div.cargo[class*=cargo-]")?.classNames()?.firstNotNullOfOrNull { ROLE_CLASS.find(it)?.groupValues?.get(1) } ?: return null
+            val icon = "https://static.u-cursos.cl/images/cargos/$id.svg"
+            // The class has no accents; someone else's icon on the page may have the full name.
+            val name = e.ownerDocument()?.select("img.cargo[title]")?.firstOrNull { it.absUrl("src") == icon }?.attr("title")
+            return Role(name ?: id.replace('_', ' ').replaceFirstChar(Char::uppercase), icon)
         }
 
         private fun star(e: Element): Star? {
@@ -673,6 +683,7 @@ object PageParser {
     // The first argument of the site's quickAjax('...') / sendStatus('...') links.
     private val SCRIPT_URL = Regex("(?:quickAjax|sendStatus)\\(\\s*'([^']+)'")
     // A forum message's own page (`foro/o/<id>` redirects here).
+    private val ROLE_CLASS = Regex("^cargo-([a-z0-9_]+)$")
     private val OPEN_THREAD = Regex("[?&]id_mensaje=(\\d+)")
     private val POSTERS = Regex("appendAfiches\\(\\s*(\\[.*?\\])\\s*\\);", RegexOption.DOT_MATCHES_ALL)
 }

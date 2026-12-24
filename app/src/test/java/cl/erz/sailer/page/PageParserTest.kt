@@ -90,10 +90,10 @@ class PageParserTest {
         assertFalse("25 Nov<" in field.html)
     }
 
-    private val thread = """<div id="raiz_10" class="new"><div class="sticky"><img class="avatar" alt="A" src="/a.svg"><h1><a id="mensaje-titulo" href="javascript:t()">Hola</a><em>2</em></h1>
+    private val thread = """<div id="raiz_10" class="new"><div class="sticky"><div class="cargo cargo-profesor_auxiliar"><img class="avatar" alt="A" src="/a.svg"></div><h1><a id="mensaje-titulo" href="javascript:t()">Hola</a><em>2</em></h1>
         <h2><a class="usuario" href="/usuario/1/">Ana</a> <em>${time("1 Dic", "1 de Diciembre")}</em></h2></div>
         <div id="mensaje_10" class="msg raiz"><div class="texto"><span class="ta">Texto <b>uno</b></span><ul class="opciones"><li><a href="javascript:responder( 10 )">R</a></li><li><a class="permalink" href="${course}foro/o/10">P</a></li></ul></div>
-        <div id="mensaje_11" class="msg hijo"><span class="autor"><a class="usuario" href="/usuario/2/">Beto</a></span><div class="texto"><span class="ta">Dos</span><ul class="menu"><li><a href="#mensaje_10">Padre</a></li></ul></div></div>
+        <div id="mensaje_11" class="msg hijo"><span class="autor"><img class="cargo" title="Estudiante" src="https://static.u-cursos.cl/images/cargos/alumno.svg"> <a class="usuario" href="/usuario/2/">Beto</a></span><div class="texto"><span class="ta">Dos</span><ul class="menu"><li><a href="#mensaje_10">Padre</a></li></ul></div></div>
         <div id="mensaje_12" class="msg hijo"><span class="autor"><a class="usuario" href="/usuario/1/">Ana</a></span><div class="texto"><span class="ta">Tres</span><ul class="menu"><li><a href="#mensaje_11">Padre</a></li></ul></div></div></div></div>"""
 
     @Test fun forumListsConversations() {
@@ -110,6 +110,14 @@ class PageParserTest {
         assertEquals(listOf("Ana", "Beto", "Ana"), posts.map { it.person?.name })
         assertTrue(posts[0].canReply)
         assertTrue(page(thread, "foro/?offset=0&id_mensaje=99").blocks.isEmpty())
+    }
+
+    @Test fun forumShowsWhatPeopleAreInTheCourse() {
+        val icons = "https://static.u-cursos.cl/images/cargos"
+        val auxiliar = Role("Profesor auxiliar", "$icons/profesor_auxiliar.svg")
+        assertEquals(auxiliar, (page(thread).blocks.single() as Block.Item).person?.role)
+        val posts = page(thread, "foro/?offset=0&id_mensaje=11").blocks.map { it as Block.Post }
+        assertEquals(listOf(auxiliar, Role("Estudiante", "$icons/alumno.svg"), null), posts.map { it.person?.role })
     }
 
     @Test fun eventFormHasDatesAndTimes() {

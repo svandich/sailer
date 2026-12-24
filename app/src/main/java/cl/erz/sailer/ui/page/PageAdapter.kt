@@ -22,6 +22,7 @@ import cl.erz.sailer.R
 import cl.erz.sailer.page.Block
 import cl.erz.sailer.page.Link
 import cl.erz.sailer.page.Person
+import cl.erz.sailer.page.Role
 import cl.erz.sailer.page.Pill
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
@@ -200,6 +201,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             avatar != null -> bindImage(icon, avatar, isRound = true)
             else -> icon.visibility = View.GONE
         }
+        bindRole(view, item.person?.role.takeIf { item.icon == null && avatar != null })
+        view.findViewById<View>(R.id.avatar).visibility = icon.visibility
 
         bindPills(view.findViewById(R.id.pills), item.pills, item.cells.map { cell ->
             Pill(listOf(cell.label, cell.text).filter { it.isNotEmpty() }.joinToString(": "), cell.tone)
@@ -247,6 +250,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         view.findViewById<TextView>(R.id.name).show(person?.name.orEmpty())
         view.findViewById<TextView>(R.id.date).show(post.date)
         bindImage(view.findViewById(R.id.icon), person?.avatar, isRound = true)
+        bindRole(view, person?.role.takeIf { person?.avatar != null })
+        view.findViewById<View>(R.id.avatar).visibility = if (person?.avatar == null) View.GONE else View.VISIBLE
         view.findViewById<View>(R.id.icon).openPerson(person)
         view.findViewById<View>(R.id.name).openPerson(person)
         view.findViewById<TextView>(R.id.content).apply {
@@ -266,6 +271,17 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private fun View.openPerson(person: Person?) {
         setOnClickListener { person?.url?.let(listener::onUrl) }
         isClickable = person?.url != null
+    }
+
+    /** The small icon on the corner of someone's photo, cut out of it by a ring of the background. */
+    private fun bindRole(view: View, role: Role?) {
+        val badge = view.findViewById<ImageView>(R.id.role)
+        bindImage(badge, role?.icon, isRound = false)
+        badge.contentDescription = role?.name
+        badge.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(palette.background)
+        }
     }
 
     private fun bindImage(view: ImageView, url: String?, isRound: Boolean) {
