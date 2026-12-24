@@ -559,4 +559,21 @@ class PageParserTest {
             page.blocks.filterIsInstance<Block.Item>().map { it.icon },
         )
     }
+
+    @Test fun semestersFold() {
+        val page = PageParser.parse(
+            """<html><body class="logeado"><div id="body" class="ucursos cursos_departamento focus"><ul>
+               <li id="2026.3"><a href="?id=2026.3#2026.3">Verano 2026</a><ul><li><a href=".?_hook=periodo&amp;periodo=2026.3&amp;departamento=1">Departamento A</a></li></ul></li>
+               <li id="2026.2"><a href="?id=2026.2#2026.2">Primavera 2026</a></li></ul></div></body></html>""",
+            "https://www.u-cursos.cl/x/2/cursos_departamento/indice",
+        )
+        val (open, closed) = page.blocks.map { it as Block.Fold }
+        assertEquals("Verano 2026", open.text)
+        assertEquals(true, open.isOpen)
+        val row = open.rows!!.single() as Block.Item
+        assertEquals("Departamento A", row.title)
+        assertEquals("https://www.u-cursos.cl/x/2/cursos_departamento/?_hook=periodo&periodo=2026.3&departamento=1", row.url)
+        assertEquals(true, row.isNested)
+        assertEquals(Block.Fold("Primavera 2026", "https://www.u-cursos.cl/x/2/cursos_departamento/indice?id=2026.2", null, isOpen = false), closed)
+    }
 }

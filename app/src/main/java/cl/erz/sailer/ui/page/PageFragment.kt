@@ -302,7 +302,12 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     private fun show(page: SitePage, keepPosition: Boolean) {
         val binding = binding ?: return
         this.page = page
-        blocks = page.blocks
+        // What was opened stays so when the page is loaded again.
+        val folds = if (keepPosition) blocks.filterIsInstance<Block.Fold>().associateBy { it.url } else emptyMap()
+        blocks = page.blocks.map { block ->
+            val old = (block as? Block.Fold)?.let { folds[it.url] } ?: return@map block
+            block.copy(rows = block.rows ?: old.rows, isOpen = old.isOpen && (block.rows ?: old.rows) != null)
+        }
         next = page.next
         posterPage = 0
         adapter.forgetChanges()
@@ -350,8 +355,36 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     }
 
     private fun submit() {
-        val shown = if (filter.isEmpty()) blocks else filtered(filter)
-        adapter.submit(shown, isLoadingMore = filter.isEmpty() && hasMore(), clampPosts = page?.module != POSTERS)
+        adapter.submit(shown(), isLoadingMore = filter.isEmpty() && hasMore(), clampPosts = page?.module != POSTERS)
+    }
+
+    private fun shown(): List<Block> =
+        (if (filter.isEmpty()) blocks else filtered(filter)).flatMap { if (it is Block.Fold && it.isOpen) listOf(it) + it.rows.orEmpty() else listOf(it) }
+
+    override fun onFold(fold: Block.Fold) {
+        if (fold.isLoading) return
+        if (fold.rows != null) return change(fold.url) { it.copy(isOpen = !it.isOpen) }
+        change(fold.url) { it.copy(isLoading = true) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            var rows: List<Block>? = null
+            try {
+                val loaded = client.page(fold.url)
+                val parsed = withContext(Dispatchers.Default) { PageParser.parse(loaded.html, loaded.url) }
+                rows = parsed.blocks.firstOrNull { it is Block.Fold && it.url == fold.url }?.let { (it as Block.Fold).rows }.orEmpty()
+            } catch (e: SiteClient.NotLoggedInException) {
+                url?.let(host::onSessionExpired)
+            } catch (e: PageParser.LoggedOutException) {
+                url?.let(host::onSessionExpired)
+            } catch (e: IOException) {
+                SiteNavigator.say(activity, getString(R.string.page_error_network))
+            }
+            change(fold.url) { it.copy(rows = rows, isOpen = rows != null, isLoading = false) }
+        }
+    }
+
+    private fun change(fold: String, with: (Block.Fold) -> Block.Fold) {
+        blocks = blocks.map { if (it is Block.Fold && it.url == fold) with(it) else it }
+        if (binding != null) adapter.update(shown())
     }
 
     // What the site does when a conversation with news is opened.
@@ -386,6 +419,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     private fun key(block: Block): String? = when (block) {
         is Block.Item -> block.url ?: block.title
         is Block.Post -> block.url ?: block.id
+        is Block.Fold -> block.url
         else -> null
     }
 
@@ -476,6 +510,13 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         val result = mutableListOf<Block>()
         var heading: Block.Heading? = null
         for (block in blocks) {
+            if (block is Block.Fold) {
+                fun matches(text: String) = plain(text).let { plain -> words.all { it in plain } }
+                val rows = block.rows.orEmpty().filter { it is Block.Item && matches("${it.title} ${block.text}") }
+                if (matches(block.text)) result += block
+                else if (rows.isNotEmpty()) result += block.copy(rows = rows, isOpen = true)
+                continue
+            }
             val text = when (block) {
                 is Block.Heading -> { heading = block; continue }
                 is Block.Item -> listOf(block.title, block.subtitle, block.person?.name, block.date) + block.pills.map { it.text } + block.cells.map { it.text }
@@ -697,7 +738,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         val page = page ?: return
         if (isHidden) return
-        if (page.blocks.count { it is Block.Item || it is Block.Switches } >= MIN_ROWS_TO_FILTER) {
+        if (page.blocks.count { it is Block.Item || it is Block.Switches || it is Block.Fold } >= MIN_ROWS_TO_FILTER) {
             val item = menu.add(Menu.NONE, MENU_FILTER, 0, R.string.page_filter).setIcon(R.drawable.ic_search)
             item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
             item.actionView = SearchView(activity.supportActionBar?.themedContext ?: requireContext()).apply {

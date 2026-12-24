@@ -69,6 +69,9 @@ data class Star(val isOn: Boolean, val url: String)
 
 sealed interface Block {
     data class Heading(val text: String) : Block
+
+    /** A heading that hides its [rows], null until they're asked for at [url]. */
+    data class Fold(val text: String, val url: String, val rows: List<Block>?, val isOpen: Boolean, val isLoading: Boolean = false) : Block
     data class Text(val html: String, val tone: Tone = Tone.NONE) : Block
     data class Empty(val text: String) : Block
 
@@ -95,6 +98,8 @@ sealed interface Block {
         val isUnread: Boolean = false,
         val links: List<Link> = emptyList(),
         val grade: GradeInfo? = null,
+        /** Inside a [Fold]: smaller and indented. */
+        val isNested: Boolean = false,
     ) : Block
 
     /** The top of a grade's page; [cells] are its questions. */

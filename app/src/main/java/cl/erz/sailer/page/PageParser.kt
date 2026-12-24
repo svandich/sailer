@@ -510,7 +510,17 @@ object PageParser {
                     continue
                 }
                 val nested = li.children().firstOrNull { it.tagName() == "ul" && it.className() != "opciones" }
+                // Semesters: the page comes with one of them open, and each link opens another.
+                val opener = li.children().firstOrNull()?.takeIf { li.id().isNotEmpty() && it.tagName() == "a" && it.attr("href").startsWith("?id=${li.id()}") }
                 when {
+                    opener != null -> {
+                        val start = blocks.size
+                        nested?.let(::list)
+                        val inside = blocks.subList(start, blocks.size)
+                        val rows = inside.map { if (it is Block.Item) it.copy(isNested = true) else it }
+                        inside.clear()
+                        blocks += Block.Fold(text(opener), opener.absUrl("href").substringBefore('#'), rows.takeIf { nested != null }, isOpen = nested != null)
+                    }
                     li.selectFirst("h1") != null -> blocks += withByline(li)
                     nested != null -> {
                         blocks += Block.Heading(li.children().takeWhile { it !== nested }.joinToString(" ") { text(it) })

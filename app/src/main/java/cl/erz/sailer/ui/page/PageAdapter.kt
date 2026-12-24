@@ -20,6 +20,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import androidx.core.view.ViewCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import cl.erz.sailer.R
 import cl.erz.sailer.page.Block
@@ -62,6 +64,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         fun onPeople(label: String, url: String)
         /** The page's form; always the same view, which keeps what was typed. */
         fun formView(block: Block.Form): View
+        /** Opens or closes [fold]. */
+        fun onFold(fold: Block.Fold)
         /** Shows [url] here instead of this page: a filter, a search. */
         fun onReload(url: String)
     }
@@ -95,6 +99,22 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         this.clampPosts = clampPosts
         @Suppress("NotifyDataSetChanged") // A different page, or a different filter.
         notifyDataSetChanged()
+    }
+
+    /** The same page with some rows more or less. */
+    fun update(blocks: List<Block>) {
+        val old = this.blocks
+        val changes = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = blocks.size
+            override fun areItemsTheSame(from: Int, to: Int): Boolean {
+                val (a, b) = old[from] to blocks[to]
+                return if (a is Block.Fold && b is Block.Fold) a.url == b.url else a == b
+            }
+            override fun areContentsTheSame(from: Int, to: Int) = old[from] == blocks[to]
+        })
+        this.blocks = blocks
+        changes.dispatchUpdatesTo(this)
     }
 
     fun append(more: List<Block>, isLoadingMore: Boolean) {
@@ -174,6 +194,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Item -> TYPE_ITEM
         is Block.Post -> TYPE_POST
         is Block.Heading -> TYPE_HEADING
+        is Block.Fold -> TYPE_FOLD
         is Block.Text -> TYPE_TEXT
         is Block.Empty -> TYPE_EMPTY
         is Block.Field -> TYPE_FIELD
@@ -195,6 +216,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         val context = parent.context
         val inflater = LayoutInflater.from(context)
         val view = when (viewType) {
+            TYPE_FOLD -> inflater.inflate(R.layout.item_page_fold, parent, false)
             TYPE_ITEM -> inflater.inflate(R.layout.item_page_row, parent, false)
             TYPE_POST -> inflater.inflate(R.layout.item_page_post, parent, false)
             TYPE_SHARES -> inflater.inflate(R.layout.item_page_shares, parent, false)
@@ -264,6 +286,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Item -> bindItem(view, block, holder)
             is Block.Post -> bindPost(view, block)
             is Block.Heading -> (view as TextView).text = block.text
+            is Block.Fold -> bindFold(view, block)
             is Block.Text -> bindText(view as FrameLayout, block)
             is Block.Empty -> (view as TextView).text = block.text
             is Block.Field -> bindField(view as LinearLayout, block)
@@ -294,7 +317,25 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
 
     // --- Rows ---
 
+    private fun bindFold(view: View, fold: Block.Fold) {
+        view.findViewById<TextView>(R.id.title).apply {
+            text = fold.text
+            setTextColor(if (fold.isOpen) palette.accentText else palette.onSurface)
+        }
+        view.findViewById<View>(R.id.loading).visibility = if (fold.isLoading) View.VISIBLE else View.GONE
+        view.findViewById<ImageView>(R.id.arrow).apply {
+            visibility = if (fold.isLoading) View.GONE else View.VISIBLE
+            imageTintList = ColorStateList.valueOf(palette.onSurfaceMuted)
+            rotation = if (fold.isOpen) 180f else 0f
+        }
+        ViewCompat.setStateDescription(view, view.context.getString(if (fold.isOpen) R.string.menu_unfolded else R.string.menu_folded))
+        view.setOnClickListener { listener.onFold(fold) }
+    }
+
     private fun bindItem(view: View, item: Block.Item, holder: Holder) {
+        view.minimumHeight = view.dp(if (item.isNested) 44 else 64)
+        view.setPaddingRelative(view.dp(if (item.isNested) 32 else 16), view.dp(if (item.isNested) 8 else 12), view.paddingEnd, view.dp(if (item.isNested) 8 else 12))
+        view.findViewById<TextView>(R.id.title).textSize = if (item.isNested) 14f else 16f
         val isUnread = item.isUnread && !isOpened(item.url)
         view.findViewById<TextView>(R.id.title).apply {
             text = item.title
@@ -911,6 +952,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_PHOTOS = 8
         const val TYPE_SWITCHES = 9
         const val TYPE_FILTER = 10
+        const val TYPE_FOLD = 19
         const val TYPE_SEARCH = 11
         const val TYPE_FORM = 12
         const val TYPE_PROFILE = 13
