@@ -285,8 +285,9 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         // The site's icons keep their own colors; glyphs and the app's own
         // icons are tinted individually instead.
         binding.navigationView.itemIconTintList = null
-        // Room for rowTitle()'s second line.
-        binding.navigationView.itemMaxLines = 2
+        // The code comes after the name (rowTitle()): a limit would cut it off under the long ones.
+        binding.navigationView.itemMaxLines = Int.MAX_VALUE
+        binding.navigationView.itemVerticalPadding = dp(ROW_PADDING_DP)
         binding.navigationView.setNavigationItemSelectedListener { item ->
             binding.drawerLayout.closeDrawer(GravityCompat.START)
             drawerActions[item.itemId]?.invoke()
@@ -1023,6 +1024,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         private const val GROUP_BOTTOM = 2
         private const val ICON_SIZE_DP = 24
         private const val NESTED_INDENT_DP = 12
+        private const val ROW_PADDING_DP = 7
         private const val AVATAR_SIZE_DP = 56
         private const val DOODLE_SIZE_DP = 96
 
