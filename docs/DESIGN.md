@@ -46,9 +46,9 @@ line, outline, or shadow; minimum size 16 px.
 
 | Token | Hex | Role |
 |---|---|---|
-| **Abyss** | `#083E4A` | Deepest teal. Hero/footer backgrounds (web). |
-| **Harbor** | `#0B5566` | Primary brand color: launcher icon, logo, the web's bars, buttons and links on light. |
-| **Reef** | `#288075` | Status bar over Lagoon (dark). `infoText` (light). |
+| **Abyss** | `#083E4A` | Deepest teal. |
+| **Harbor** | `#0B5566` | Primary brand color: launcher icon, logo. |
+| **Reef** | `#288075` | Status bar over Lagoon (dark), the web's header. `infoText` (light). |
 | **Lagoon** | `#369E80` | The app's top bar in dark, with white text. `colorPrimary` (night). White on it is 3.3:1: fine for titles, not for small text. |
 | **Foam** | `#A9D3DD` | Soft teal for text/shapes on Abyss/Harbor; logo hull on dark. |
 | **Mist** | `#E8F3F6` | Tinted light surface: alternating sections, selected rows, chips. |
@@ -69,14 +69,14 @@ line, outline, or shadow; minimum size 16 px.
 ### Semantic roles (what code should use)
 
 These are the values of the app's default theme, **Ralsei**; see "Themes" below.
-The web keeps Harbor and Abyss as its primary and primaryDark on light.
+The website always uses the dark column, the app's default, whatever the system's mode.
 
 | Role | Light | Dark | Android attr / color | CSS var |
 |---|---|---|---|---|
 | primary | `#1B9878` | Lagoon | `colorPrimary` | `--primary` |
-| toolbar | `#42B379` | Lagoon | `sailerToolbar` | — |
+| toolbar | `#42B379` | Lagoon | `sailerToolbar` | `--lagoon` |
 | onToolbar | `#FFFFFF` | `#FFFFFF` | `sailerOnToolbar` | — |
-| primaryDark, status bar | `#219C6D` | Reef | `colorPrimaryDark` (`statusBar`) | `--abyss` |
+| primaryDark, status bar | `#219C6D` | Reef | `colorPrimaryDark` (`statusBar`) | `--reef` |
 | accent | `#FB9DA2` | Rose | `colorAccent` | `--accent` |
 | accentText | `#E2556A` | Rose | `sailerAccentText` (`accentText`) | `--accent-text` |
 | onAccent | `#FFFFFF` | `#000000` | `sailerOnAccent` | `--on-accent` |
@@ -160,7 +160,7 @@ empty states).
 
 Web scale: h1 `clamp(2.5rem, 7vw, 4.5rem)`, h2 `clamp(1.75rem, 4vw, 2.5rem)`,
 h3 1.2rem, body 1rem/1.6, small .875rem. Eyebrow labels: 0.8rem, 600,
-uppercase, +12% tracking, Berry (light) / Rose (dark).
+uppercase, +12% tracking, Rose.
 
 ## Shape & space
 
