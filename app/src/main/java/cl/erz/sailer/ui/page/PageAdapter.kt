@@ -319,7 +319,16 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             alpha = 1f
         }
         val person = post.person
-        view.findViewById<View>(R.id.author).visibility = if (person == null && post.date.isEmpty() && post.star == null) View.GONE else View.VISIBLE
+        // With nobody to sit beside, the star goes next to the title instead of on a line of its own.
+        val hasAuthor = person != null || post.date.isNotEmpty()
+        val isStarByTitle = !hasAuthor && post.title.isNotEmpty()
+        view.findViewById<View>(R.id.heading).apply {
+            visibility = if (post.title.isEmpty()) View.GONE else View.VISIBLE
+            layoutParams = (layoutParams as ViewGroup.MarginLayoutParams).apply {
+                bottomMargin = if (isStarByTitle) -view.dp(8) else 0
+            }
+        }
+        view.findViewById<View>(R.id.author).visibility = if (hasAuthor || (post.star != null && !isStarByTitle)) View.VISIBLE else View.GONE
         view.findViewById<TextView>(R.id.name).show(person?.name.orEmpty())
         view.findViewById<TextView>(R.id.date).show(post.date)
         bindImage(view.findViewById(R.id.icon), person?.avatar, isRound = true)
@@ -335,7 +344,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
         bindPills(view.findViewById(R.id.pills), post.pills, emptyList())
         bindLinks(view.findViewById(R.id.links), post.links, onReply = { listener.onReply(post) }.takeIf { post.canReply })
-        bindStar(view.findViewById(R.id.star), post.star)
+        bindStar(view.findViewById(R.id.title_star), post.star.takeIf { isStarByTitle })
+        bindStar(view.findViewById(R.id.star), post.star.takeIf { !isStarByTitle })
         view.setOnClickListener { post.url?.let { open(post, it) } }
         view.isClickable = isPreview
         val isUnread = post.isUnread && !isOpened(post.url)
