@@ -25,4 +25,8 @@
     <attr name="sailerOk" format="color" />
     <attr name="sailerWrong" format="color" />
     <attr name="sailerInfo" format="color" />
+    <!-- The boat of the logo. -->
+    <attr name="sailerMainsail" format="color" />
+    <attr name="sailerJib" format="color" />
+    <attr name="sailerHull" format="color" />
 </resources>

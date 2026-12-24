@@ -84,7 +84,7 @@ import kotlin.math.pow
  * session - and with them, anything picked through the site itself - and its
  * links by [AboutActivity].
  */
-class MainActivity : SailerActivity(), PageFragment.Host {
+class HomeActivity : SailerActivity(), PageFragment.Host {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var credentialStore: SecureCredentialStore
@@ -457,20 +457,20 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         val glyphTint = themeColor(androidx.appcompat.R.attr.colorControlNormal)
         drawerIconsJob = lifecycleScope.launch {
             for ((item, row) in pendingIcons) launch {
-                val bitmap = SiteIcons.load(this@MainActivity, row.icon ?: return@launch, iconSize) ?: return@launch
+                val bitmap = SiteIcons.load(this@HomeActivity, row.icon ?: return@launch, iconSize) ?: return@launch
                 item.icon = BitmapDrawable(resources, bitmap).apply { if (row.isGlyph) setTintList(glyphTint) }
             }
             site?.doodle?.let {
                 launch {
                     // Drawings come at a quarter of the size asked for.
-                    val bitmap = SiteIcons.loadImage(this@MainActivity, it.image, dp(DOODLE_SIZE_DP) * 4) ?: return@launch
+                    val bitmap = SiteIcons.loadImage(this@HomeActivity, it.image, dp(DOODLE_SIZE_DP) * 4) ?: return@launch
                     doodle.setImageBitmap(bitmap)
                     doodle.visibility = View.VISIBLE
                 }
             }
             user?.avatar?.let { url ->
                 launch {
-                    val bitmap = SiteIcons.load(this@MainActivity, url, dp(AVATAR_SIZE_DP)) ?: return@launch
+                    val bitmap = SiteIcons.load(this@HomeActivity, url, dp(AVATAR_SIZE_DP)) ?: return@launch
                     avatar.setImageDrawable(RoundedBitmapDrawableFactory.create(resources, bitmap).apply { isCircular = true })
                     avatar.visibility = View.VISIBLE
                 }
@@ -553,7 +553,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
                 request.deny()
                 return
             }
-            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            if (ContextCompat.checkSelfPermission(this@HomeActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                 request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
             } else {
                 pendingCameraRequest?.deny()
@@ -614,12 +614,12 @@ class MainActivity : SailerActivity(), PageFragment.Host {
             val url = request.url.toString()
             if (!request.isForMainFrame) return false
             when {
-                AttendanceScannerActivity.isScannerUrl(url) -> startActivity(AttendanceScannerActivity.intent(this@MainActivity, url))
-                CalendarActivity.isCalendarUrl(url) -> startActivity(CalendarActivity.intent(this@MainActivity, url))
+                AttendanceScannerActivity.isScannerUrl(url) -> startActivity(AttendanceScannerActivity.intent(this@HomeActivity, url))
+                CalendarActivity.isCalendarUrl(url) -> startActivity(CalendarActivity.intent(this@HomeActivity, url))
                 // Only what's tapped: the app's own loads (home, signing in, a
                 // language change) have to finish here, see onPageFinished.
                 !preferWeb && request.hasGesture() && SiteRoutes.isNative(url) -> showPage(url)
-                SiteRoutes.isDownload(url) || !SiteRoutes.isSite(url) -> SiteNavigator.open(this@MainActivity, url)
+                SiteRoutes.isDownload(url) || !SiteRoutes.isSite(url) -> SiteNavigator.open(this@HomeActivity, url)
                 else -> return false
             }
             return true
@@ -774,7 +774,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
             val result = UCursosAuthenticator(binding.webView).login(credentials.username, credentials.password)
             isRecovering = false
             // UCursosAuthenticator takes over webView's client while it drives the
-            // login; hand control back to MainActivity's own client before doing
+            // login; hand control back to HomeActivity's own client before doing
             // anything else with the WebView.
             binding.webView.webViewClient = mainWebViewClient()
             when (result) {
@@ -931,7 +931,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         // With EXTRA_URL: the session ended, log in before showing it.
         private const val EXTRA_RELOGIN = "extra_relogin"
 
-        fun reloginIntent(context: android.content.Context, url: String): Intent = Intent(context, MainActivity::class.java)
+        fun reloginIntent(context: android.content.Context, url: String): Intent = Intent(context, HomeActivity::class.java)
             .putExtra(EXTRA_URL, url)
             .putExtra(EXTRA_RELOGIN, true)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

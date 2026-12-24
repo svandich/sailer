@@ -8,7 +8,7 @@ import androidx.preference.PreferenceManager
 
 /**
  * The user's language and theme choices, which replace the "Tema" / "Idioma"
- * pickers in u-cursos.cl's page footer (hidden by MainActivity, same as the
+ * pickers in u-cursos.cl's page footer (hidden by HomeActivity, same as the
  * original app does). Each choice is applied both natively (app locale /
  * night mode) and to the site itself, whose own values are:
  *
@@ -88,7 +88,7 @@ object AppSettings {
 
     /**
      * The language last saved as the u-cursos.cl account's default (see
-     * MainActivity.syncSitePreferences), so it's only saved once per choice:
+     * HomeActivity.syncSitePreferences), so it's only saved once per choice:
      * new sessions don't start in it, so the site offers it after every switch.
      */
     fun siteDefaultLanguage(context: Context): String? =

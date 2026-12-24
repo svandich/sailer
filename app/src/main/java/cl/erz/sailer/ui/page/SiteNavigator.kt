@@ -13,7 +13,7 @@ import cl.erz.sailer.page.SiteClient
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.ui.AttendanceScannerActivity
 import cl.erz.sailer.ui.CalendarActivity
-import cl.erz.sailer.ui.MainActivity
+import cl.erz.sailer.ui.HomeActivity
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -44,12 +44,12 @@ object SiteNavigator {
         }
     }
 
-    /** The site itself, in MainActivity's WebView. */
+    /** The site itself, in HomeActivity's WebView. */
     fun openWeb(activity: AppCompatActivity, url: String) {
         activity.startActivity(
-            Intent(activity, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_URL, url)
-                .putExtra(MainActivity.EXTRA_IN_WEBVIEW, true)
+            Intent(activity, HomeActivity::class.java)
+                .putExtra(HomeActivity.EXTRA_URL, url)
+                .putExtra(HomeActivity.EXTRA_IN_WEBVIEW, true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
     }

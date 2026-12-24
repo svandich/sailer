@@ -35,7 +35,7 @@ the session of its `WebView`; whatever has no native version opens in that
    (rows, posts, fields, bars, photos, forms...). It goes by the site's shared
    markup, not by section, so a new section usually needs nothing new.
    A page where it recognises nothing opens in the WebView.
-4. `ui/page/PageFragment.kt` shows it, inside `MainActivity` or
+4. `ui/page/PageFragment.kt` shows it, inside `HomeActivity` or
    `PageActivity`; `PageAdapter` draws the blocks.
 
 Forms: `FormReader` reads them into a `SiteForm`, `FormState` holds what's
@@ -59,13 +59,13 @@ doesn't depend on an undocumented API) but drives it programmatically:
 1. The user enters their username/password in Sailer's own form
    (`LoginActivity`).
 2. `auth/UCursosAuthenticator.kt` loads the real `/login` page in a `WebView`
-   (hidden, in `LoginActivity`; the visible one, in `MainActivity`), fills in
+   (hidden, in `LoginActivity`; the visible one, in `HomeActivity`), fills in
    the page's own form fields via JavaScript, and submits that real form —
    Sailer never talks to a login endpoint directly.
 3. On success, the username/password are saved with
    `auth/SecureCredentialStore.kt`, and the site's session cookie (set by
-   u-cursos.cl itself) takes over for normal browsing in `MainActivity`.
-4. On a later launch, `MainActivity` loads u-cursos.cl directly using the
+   u-cursos.cl itself) takes over for normal browsing in `HomeActivity`.
+4. On a later launch, `HomeActivity` loads u-cursos.cl directly using the
    persisted session cookie. If that fails — network error, HTTP 5xx, a
    redirect back to `/login`, or u-cursos.cl rendering its public logged-out
    frontpage (both mean an expired session) — it automatically retries by
@@ -146,7 +146,7 @@ app/src/main/java/cl/erz/sailer/
   ui/
     WelcomeActivity.kt        - first launch: language, then theme, then LoginActivity
     LoginActivity.kt          - native login form
-    MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
+    HomeActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
     SailerActivity.kt         - base of every screen but the scanner: applies the theme
     SettingsActivity.kt       - language/theme preferences (opened from the drawer)
     ThemePickerActivity.kt    - swipe through the themes, seen on small phones
@@ -168,7 +168,7 @@ hidden (injected CSS on `#footer li.conf`) and replaced by a native
 **Ajustes** screen in the drawer. The choices are stored on the device (theme
 in the default SharedPreferences, language as AppCompat's per-app locale), so
 they survive logouts and relogins. After every logged-in page load,
-`MainActivity` compares them against the site's `kernel.theme` / `kernel.lang`
+`HomeActivity` compares them against the site's `kernel.theme` / `kernel.lang`
 and re-applies any mismatch through the site's own switch URLs
 (`?theme=<focus|focus-dark|classic|classic-dark>`,
 `?_hook=lang&lang=<es|en>`). This matters because each relogin wipes all
@@ -179,14 +179,21 @@ A theme (`AppTheme`) is a style (`Theme.Sailer` for Ralsei,
 recreates screens left open behind Ajustes when it changes; AppCompat handles
 the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
 matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,
-a style, and its `AppTheme` entry with its name and one line about it.
+a style, a launcher icon with its `activity-alias` in the manifest, and its
+`AppTheme` entry.
+
+The launcher icon follows the theme: `settings/LauncherIcon` enables that theme's
+`activity-alias` once the app is out of sight. All open `HomeActivity`; the
+default one is named `.ui.MainActivity`, as the activity was up to 1.1.0, to keep
+existing home screen icons. Some launchers drop the icon from the home screen
+when it changes (the app list always has it).
 
 `WelcomeActivity` is shown once, to whoever has no saved login and hasn't been
 through it (`AppSettings.isWelcomed`). To see it again without losing your login,
 install a copy with another `applicationIdSuffix`.
 
-The theme is picked in `ThemePickerActivity` (or `WelcomeActivity`), with `ThemePicker`: one phone per theme, drawn by
-`ThemePreview` from the theme's `Palette`, on a screen that blends its own colors
+The theme is picked in `ThemePickerActivity` (or `WelcomeActivity`), with
+`ThemePicker`: one phone per theme, drawn by `ThemePreview` from the theme's `Palette`, on a screen that blends its own colors
 between the two themes the swipe is at. A new theme shows up there by itself.
 
 ## Conversations and lists
@@ -208,7 +215,7 @@ in the manifest.
 
 ## Drawer and site chrome
 
-`MainActivity` is a `DrawerLayout` + `MaterialToolbar` + `NavigationView`
+`HomeActivity` is a `DrawerLayout` + `MaterialToolbar` + `NavigationView`
 whose menu is built in code (`renderDrawer`) from the site's own side menu:
 
 - `site/SiteMenu.kt` holds `EXTRACT_JS`, which reads the page's `#menu` after
@@ -225,7 +232,7 @@ whose menu is built in code (`renderDrawer`) from the site's own side menu:
   one, beside them), Inicio, Mi Horario, the site's sections (Favoritos,
   the semester's courses, Comunidades, Instituciones; `li.sel` is
   highlighted, sub-lines via `itemMaxLines=2`), Contacto, Ajustes, Acerca
-  (`AboutActivity`; footer links open through `MainActivity.EXTRA_URL`),
+  (`AboutActivity`; footer links open through `HomeActivity.EXTRA_URL`),
   Salir.
 - The site's header, menu, footer and blur overlay are hidden by
   `HIDE_SITE_CHROME_JS`, injected with `addDocumentStartJavaScript`.
@@ -265,7 +272,7 @@ whose menu is built in code (`renderDrawer`) from the site's own side menu:
 ## Attendance scanner
 
 The site's flow is `…/asistencias2/attendance_warning?id=…` → "Comenzar!" →
-`attendance_take?id=…`. `MainActivity` intercepts `attendance_take` and opens
+`attendance_take?id=…`. `HomeActivity` intercepts `attendance_take` and opens
 `ui/AttendanceScannerActivity`: CameraX + bundled ML Kit barcode scanning,
 full screen, a back button, a front/back camera switch
 (`scanningCameras()` drops MONOCHROME/NIR sensors such as a face-unlock IR
@@ -282,16 +289,16 @@ students and turns "Sin Información" into "Inasistente". Only test on an old
 event that has already been started. The "new student" path is untested,
 because it would mark a real student present.
 
-`MainActivity`'s camera permission grant for other pages is still there.
+`HomeActivity`'s camera permission grant for other pages is still there.
 Missing: `onShowFileChooser` for uploads.
 
 ## Native calendar
 
-`MainActivity` intercepts `/usuario/<id>/horario/[mode]` and
+`HomeActivity` intercepts `/usuario/<id>/horario/[mode]` and
 `<course>/calendario/[mode]` (modes `resumen|agenda|dia|semana|mes`; not
 `calendario/o/<id>`, `configuracion`, `evento` or `coordinador`) and opens
 `ui/CalendarActivity`. A course's **Calendario** is the same module as the
-personal Horario. `MainActivity.EXTRA_IN_WEBVIEW` loads a calendar URL in
+personal Horario. `HomeActivity.EXTRA_IN_WEBVIEW` loads a calendar URL in
 the WebView without interception ("Ver en el sitio", Agregar Evento,
 Coordinador/Configuración).
 

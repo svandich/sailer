@@ -11,10 +11,10 @@ import cl.erz.sailer.settings.AppSettings
 import cl.erz.sailer.settings.ThemeMode
 
 /**
- * Language and theme preferences, opened from MainActivity's drawer - the
+ * Language and theme preferences, opened from HomeActivity's drawer - the
  * native counterpart of the original app's PreferencesActivity. Changes are
  * applied natively right away (which recreates the open activities);
- * MainActivity pushes them to u-cursos.cl itself on its next page load.
+ * HomeActivity pushes them to u-cursos.cl itself on its next page load.
  */
 class SettingsActivity : SailerActivity() {
 

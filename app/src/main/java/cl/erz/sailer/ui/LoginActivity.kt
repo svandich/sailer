@@ -18,6 +18,7 @@ import cl.erz.sailer.auth.LoginResult
 import cl.erz.sailer.auth.SecureCredentialStore
 import cl.erz.sailer.auth.UCursosAuthenticator
 import cl.erz.sailer.databinding.ActivityLoginBinding
+import cl.erz.sailer.settings.AppSettings
 import cl.erz.sailer.ui.theme.Palette
 import cl.erz.sailer.ui.theme.SeaView
 import com.google.android.material.progressindicator.CircularProgressIndicatorSpec
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
  * Sailer's own native login form. It never talks to u-cursos.cl directly -
  * it hands the entered username/password to [UCursosAuthenticator], which
  * drives a hidden WebView through the real login page. On success, the
- * credentials are saved with [SecureCredentialStore] so [MainActivity] can
+ * credentials are saved with [SecureCredentialStore] so [HomeActivity] can
  * retry a login automatically later without asking again.
  */
 class LoginActivity : SailerActivity() {
@@ -63,6 +64,7 @@ class LoginActivity : SailerActivity() {
         val palette = Palette.of(this)
         val sea = binding.sea
         sea.palette = palette
+        binding.appIcon.setImageResource(AppSettings.theme(this).icon)
         sea.phase = intent.getFloatExtra(EXTRA_SEA_PHASE, 0f)
         window.statusBarColor = palette.background
         WindowCompat.getInsetsController(window, binding.root).isAppearanceLightStatusBars = !palette.isDark
@@ -100,7 +102,7 @@ class LoginActivity : SailerActivity() {
 
     private fun openMain() {
         startActivity(
-            Intent(this, MainActivity::class.java)
+            Intent(this, HomeActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
         )
         finish()

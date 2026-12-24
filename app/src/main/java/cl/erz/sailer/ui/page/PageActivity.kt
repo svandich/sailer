@@ -10,7 +10,7 @@ import cl.erz.sailer.page.SitePage
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.site.SitePlace
 import cl.erz.sailer.ui.CalendarActivity
-import cl.erz.sailer.ui.MainActivity
+import cl.erz.sailer.ui.HomeActivity
 import cl.erz.sailer.ui.SectionSelector
 
 /** A page opened from another: a message, a file, someone's profile. */
@@ -54,7 +54,7 @@ class PageActivity : SailerActivity(), PageFragment.Host {
     }
 
     override fun onSessionExpired(url: String) {
-        startActivity(MainActivity.reloginIntent(this, url))
+        startActivity(HomeActivity.reloginIntent(this, url))
         finish()
     }
 

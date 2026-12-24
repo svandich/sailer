@@ -36,6 +36,10 @@ data class Palette(
     @ColorInt val statusBar: Int,
     /** [SeaView]'s water: the primary color, or the blue of [info] where that is red. */
     @ColorInt val sea: Int,
+    /** The boat of the logo. */
+    @ColorInt val mainsail: Int,
+    @ColorInt val jib: Int,
+    @ColorInt val hull: Int,
 ) {
     /** Whether content sits on a dark background - decided by the colors, not by night mode. */
     val isDark: Boolean get() = ColorUtils.calculateLuminance(background) < 0.5
@@ -69,6 +73,9 @@ data class Palette(
             onToolbar = mix(onToolbar, other.onToolbar),
             statusBar = mix(statusBar, other.statusBar),
             sea = mix(sea, other.sea),
+            mainsail = mix(mainsail, other.mainsail),
+            jib = mix(jib, other.jib),
+            hull = mix(hull, other.hull),
         )
     }
 
@@ -102,6 +109,9 @@ data class Palette(
                 onToolbar = color(R.attr.sailerOnToolbar),
                 statusBar = color(androidx.appcompat.R.attr.colorPrimaryDark),
                 sea = if (Color.red(primary) > Color.blue(primary) && Color.red(primary) > Color.green(primary)) info else primary,
+                mainsail = color(R.attr.sailerMainsail),
+                jib = color(R.attr.sailerJib),
+                hull = color(R.attr.sailerHull),
             )
         }
     }

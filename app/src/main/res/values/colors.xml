@@ -34,6 +34,25 @@
     <color name="infoText">@color/reef</color>
     <color name="logoJib">@color/lagoon</color>
     <color name="logoHull">@color/reef</color>
+
+    <!-- The launcher icon in the other themes (AppTheme.icon): the same in light and dark. -->
+    <color name="icon_ucursos_background">#222222</color>
+    <color name="icon_ucursos_mainsail">#E82C37</color>
+    <color name="icon_ucursos_hull">#73ADE8</color>
+    <color name="icon_classic_background">#200908</color>
+    <color name="icon_classic_mainsail">#649DE8</color>
+    <color name="icon_classic_hull">#C62828</color>
+    <color name="icon_cobalt2_background">#193549</color>
+    <color name="icon_cobalt2_mainsail">#FFC600</color>
+    <color name="icon_cobalt2_hull">#0088FF</color>
+    <!-- The boat inside the app: the icon's, with a jib that shows on light backgrounds. -->
+    <color name="ucursos_logoJib">#73ADE8</color>
+    <color name="ucursos_logoHull">#3F7FC0</color>
+    <color name="classic_logoJib">#C62828</color>
+    <color name="classic_logoHull">#9B1F1F</color>
+    <color name="cobalt2_logoJib">#0088FF</color>
+    <color name="cobalt2_logoHull">#0050A4</color>
+
     <!-- The same roles for the Classic theme: the colors of the site's own
          "Focus" (here) and "Focus Oscuro" (values-night) stylesheets. -->
     <color name="classic_colorPrimary">#C62828</color>

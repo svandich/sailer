@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- For scanning attendance QR codes (AttendanceScannerActivity), and for
-         any other u-cursos.cl page that uses the camera (MainActivity grants
+         any other u-cursos.cl page that uses the camera (HomeActivity grants
          it to the WebView). Optional, so devices without a camera can still
          install the app. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -24,16 +24,66 @@
         android:theme="@style/Theme.Sailer">
 
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.HomeActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Sailer">
+            android:theme="@style/Theme.Sailer" />
+
+        <!-- What launchers show: one per theme, with its icon, and only the chosen
+             one enabled (settings/LauncherIcon). The default one is called as the
+             activity was up to 1.1.0, so that its icons on home screens still work. -->
+        <activity-alias
+            android:name=".ui.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".ui.HomeActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LauncherUCursos"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_ucursos"
+            android:roundIcon="@mipmap/ic_launcher_ucursos"
+            android:targetActivity=".ui.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LauncherClassic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic"
+            android:roundIcon="@mipmap/ic_launcher_classic"
+            android:targetActivity=".ui.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LauncherCobalt2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_cobalt2"
+            android:roundIcon="@mipmap/ic_launcher_cobalt2"
+            android:targetActivity=".ui.HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Changes language and mode while it's on screen: recreating it would cut its animations. -->
         <activity
@@ -61,13 +111,13 @@
         <activity
             android:name=".ui.CalendarActivity"
             android:exported="false"
-            android:parentActivityName=".ui.MainActivity"
+            android:parentActivityName=".ui.HomeActivity"
             android:theme="@style/Theme.Sailer" />
 
         <activity
             android:name=".ui.SettingsActivity"
             android:exported="false"
-            android:parentActivityName=".ui.MainActivity"
+            android:parentActivityName=".ui.HomeActivity"
             android:theme="@style/Theme.Sailer" />
 
         <activity
@@ -79,7 +129,7 @@
         <activity
             android:name=".ui.AboutActivity"
             android:exported="false"
-            android:parentActivityName=".ui.MainActivity"
+            android:parentActivityName=".ui.HomeActivity"
             android:theme="@style/Theme.Sailer" />
 
         <!-- Lets AppCompat persist the per-app language (AppSettings.applyLanguage)

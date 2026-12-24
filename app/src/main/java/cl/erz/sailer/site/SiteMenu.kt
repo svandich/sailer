@@ -8,7 +8,7 @@ import java.io.File
 /**
  * u-cursos.cl's own side menu (`#menu`: profile, contact, logout, and the Favoritos / current semester / Comunidades /
  * Instituciones lists), as read off a logged-in page by [EXTRACT_JS]. The
- * site's menu itself is hidden (see MainActivity) and MainActivity's native
+ * site's menu itself is hidden (see HomeActivity) and HomeActivity's native
  * drawer is built from this instead.
  *
  * Icons are either the site's image URLs (SVGs on static.u-cursos.cl, the
@@ -99,7 +99,7 @@ data class SiteMenu(
 
         /**
          * Reads `#menu` and posts it as JSON through the `sailerBridge` object
-         * MainActivity injects. Icon-font glyphs (a `::before` with the site's
+         * HomeActivity injects. Icon-font glyphs (a `::before` with the site's
          * Font Awesome) are drawn onto a canvas by the page, which already
          * has that font, once it's loaded - the menu is hidden, so it may not
          * be yet.

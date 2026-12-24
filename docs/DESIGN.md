@@ -34,10 +34,21 @@ hull      M7 48H57C54 54 48 58 40 58H20C14 58 9 54 7 48Z
 
 App: `drawable/ic_launcher_foreground.xml` (on-dark, over `#121212`
 `ic_launcher_background.xml`), `drawable/ic_launcher_monochrome.xml`,
-`drawable/loading_boat.xml` (uses theme colors, so it follows day/night).
+`drawable/loading_boat.xml` and `ui/theme/SeaView` (`sailerMainsail`, `sailerJib`,
+`sailerHull`, so they follow the theme and day/night).
+
+The launcher icon, and the boat inside the app, take the colors of the chosen
+theme. The logo itself (website, store, docs) is always Ralsei's.
+
+| Launcher icon | Background | Mainsail | Jib | Hull |
+|---|---|---|---|---|
+| Ralsei (the logo) | `#121212` | Rose | White | Lagoon |
+| UCursos+ | `#222222` | `#E82C37` | White | `#73ADE8` |
+| Classic | `#200908` | `#649DE8` | White | `#C62828` |
+| Cobalt2 | `#193549` | `#FFC600` | White | `#0088FF` |
 
 Rules: keep clear space of at least ¼ of the logo's width around it; never
-recolor the mainsail to anything but Rose (except mono); don't add a mast
+recolor the mainsail to anything but Rose (except mono, and the themed icons above); don't add a mast
 line, outline, or shadow; minimum size 16 px.
 
 ## Color
@@ -144,8 +155,7 @@ Cobalt2 (`cobalt2_*`), dark from its `theme/cobalt2.json`; the light one is ours
 | info | `#0050A4` | `#9EFFFF` | cyan |
 | now | `#FF0088` | `#FF628C` | red |
 
-The status bar is a darker shade of the toolbar. The launcher icon and the
-logo don't change with the theme.
+The status bar is a darker shade of the toolbar.
 
 ### Course / event colors
 

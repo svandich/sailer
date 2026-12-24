@@ -24,6 +24,9 @@
         <item name="sailerOk">@color/okText</item>
         <item name="sailerWrong">@color/errorText</item>
         <item name="sailerInfo">@color/infoText</item>
+        <item name="sailerMainsail">@color/rose</item>
+        <item name="sailerJib">@color/logoJib</item>
+        <item name="sailerHull">@color/logoHull</item>
     </style>
 
     <!-- The colors of the webpage. -->
@@ -49,6 +52,9 @@
         <item name="sailerOk">@color/classic_okText</item>
         <item name="sailerWrong">@color/classic_errorText</item>
         <item name="sailerInfo">@color/classic_infoText</item>
+        <item name="sailerMainsail">@color/icon_classic_mainsail</item>
+        <item name="sailerJib">@color/classic_logoJib</item>
+        <item name="sailerHull">@color/classic_logoHull</item>
         <item name="colorSurface">@color/classic_surface</item>
         <item name="colorOnSurface">@color/classic_onSurface</item>
         <!-- Checked boxes and switches: in the primary color, not the button one. -->
@@ -71,6 +77,9 @@
         <item name="sailerToolbar">@color/ucursos_toolbar</item>
         <item name="sailerOnAccent">@color/ucursos_onAccent</item>
         <item name="sailerAccentText">@color/ucursos_accentText</item>
+        <item name="sailerMainsail">@color/icon_ucursos_mainsail</item>
+        <item name="sailerJib">@color/ucursos_logoJib</item>
+        <item name="sailerHull">@color/ucursos_logoHull</item>
     </style>
 
     <!-- Cobalt2, the editor theme by Wes Bos: blue buttons, yellow highlights. -->
@@ -96,6 +105,9 @@
         <item name="sailerOk">@color/cobalt2_okText</item>
         <item name="sailerWrong">@color/cobalt2_errorText</item>
         <item name="sailerInfo">@color/cobalt2_infoText</item>
+        <item name="sailerMainsail">@color/icon_cobalt2_mainsail</item>
+        <item name="sailerJib">@color/cobalt2_logoJib</item>
+        <item name="sailerHull">@color/cobalt2_logoHull</item>
         <item name="colorSurface">@color/cobalt2_surface</item>
         <item name="colorOnSurface">@color/cobalt2_onSurface</item>
         <!-- Dialogs and pop-up menus, gray otherwise. -->

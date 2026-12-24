@@ -57,7 +57,7 @@ data class SitePlace(
 
         private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
 
-        /** Hides what [EXTRACT_JS] reads, as part of MainActivity's own style. */
+        /** Hides what [EXTRACT_JS] reads, as part of HomeActivity's own style. */
         const val HIDDEN_SELECTORS = "#navigation-wrapper > .curso, ul.modulos, #navbar, h1.modulo"
 
         /** Posts the place through `sailerBridge`, like SiteMenu.EXTRACT_JS. */

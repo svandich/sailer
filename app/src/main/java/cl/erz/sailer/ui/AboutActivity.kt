@@ -6,11 +6,12 @@ import android.widget.TextView
 import cl.erz.sailer.BuildConfig
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityAboutBinding
+import cl.erz.sailer.settings.AppSettings
 
 /**
  * App version plus the links from u-cursos.cl's page footer (Políticas de
- * Uso, Privacidad, Accesibilidad), which MainActivity hides. The links open
- * in MainActivity's WebView, like any other site page.
+ * Uso, Privacidad, Accesibilidad), which HomeActivity hides. The links open
+ * in HomeActivity's WebView, like any other site page.
  */
 class AboutActivity : SailerActivity() {
 
@@ -25,6 +26,7 @@ class AboutActivity : SailerActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
+        binding.appIcon.setImageResource(AppSettings.theme(this).icon)
         binding.version.text = getString(R.string.about_version, BuildConfig.VERSION_NAME)
 
         for ((title, icon, url) in FOOTER_LINKS) {
@@ -33,8 +35,8 @@ class AboutActivity : SailerActivity() {
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             row.setOnClickListener {
                 startActivity(
-                    Intent(this, MainActivity::class.java)
-                        .putExtra(MainActivity.EXTRA_URL, url)
+                    Intent(this, HomeActivity::class.java)
+                        .putExtra(HomeActivity.EXTRA_URL, url)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
                 finish()

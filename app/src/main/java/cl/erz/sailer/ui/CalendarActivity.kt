@@ -47,13 +47,13 @@ import java.util.Locale
 /**
  * A native version of u-cursos.cl's calendar module: a person's Horario
  * (`/usuario/<id>/horario/`), a course's Calendario (`<course>/calendario/`) or
- * an institution's (`<institution>/calendario_institucion/`), which MainActivity
+ * an institution's (`<institution>/calendario_institucion/`), which HomeActivity
  * opens here instead of in its WebView. Same six views as the site - Resumen,
  * Agenda, Día, 3 Días, Semana, Mes - and the same type filters, but sized to the phone: the site's week table is wider than the screen.
  *
  * Everything comes from [CalendarRepository] (the site's own iCal export, plus
  * its month page for holidays); pages it has no native version of (Agregar
- * Evento, Configuración, Coordinador, an event's own page) open in MainActivity.
+ * Evento, Configuración, Coordinador, an event's own page) open in HomeActivity.
  */
 class CalendarActivity : SailerActivity(), TimeGridView.Listener, MonthGridView.Listener {
 
@@ -494,12 +494,12 @@ class CalendarActivity : SailerActivity(), TimeGridView.Listener, MonthGridView.
 
     private fun currentWebUrl(): String = if (mode == MODE_SUMMARY) "${base}resumen" else "$base$mode?fecha=$date"
 
-    /** Opens a site page in MainActivity's WebView (bypassing this activity for calendar pages). */
+    /** Opens a site page in HomeActivity's WebView (bypassing this activity for calendar pages). */
     private fun openInWebView(url: String) {
         startActivity(
-            Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_URL, url)
-                .putExtra(MainActivity.EXTRA_IN_WEBVIEW, true)
+            Intent(this, HomeActivity::class.java)
+                .putExtra(HomeActivity.EXTRA_URL, url)
+                .putExtra(HomeActivity.EXTRA_IN_WEBVIEW, true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
     }

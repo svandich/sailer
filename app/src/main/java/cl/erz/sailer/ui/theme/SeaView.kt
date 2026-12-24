@@ -132,7 +132,7 @@ class SeaView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         moon(canvas, p, night)
         wave(canvas, water - 13 * density, 0, ColorUtils.blendARGB(p.background, p.sea, 0.28f))
         wave(canvas, water - 6 * density, 1, ColorUtils.blendARGB(p.background, p.sea, 0.48f))
-        boat(canvas, p, night, water)
+        boat(canvas, p, water)
         wave(canvas, water, 2, waterColor(p))
 
         if (moves) postInvalidateOnAnimation()
@@ -170,7 +170,7 @@ class SeaView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         canvas.drawPath(path, paint)
     }
 
-    private fun boat(canvas: Canvas, p: Palette, night: Float, water: Float) {
+    private fun boat(canvas: Canvas, p: Palette, water: Float) {
         val size = scene.boatSize * density
         val x = scene.boatX * width
         if (x < -size || x > width + size) return
@@ -191,11 +191,11 @@ class SeaView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         canvas.rotate(slope + 3 * sin(phase * 1.7f) - 9 * rushing)
         canvas.scale(size / 64, size / 64)
         canvas.translate(-32f, -53f)
-        paint.color = MAINSAIL
+        paint.color = p.mainsail
         canvas.drawPath(mainsail, paint)
-        paint.color = ColorUtils.blendARGB(HULL_DARK, Color.WHITE, night)
+        paint.color = p.jib
         canvas.drawPath(jib, paint)
-        paint.color = ColorUtils.blendARGB(HULL_LIGHT, HULL_DARK, night)
+        paint.color = p.hull
         canvas.drawPath(hull, paint)
         canvas.restore()
     }
@@ -228,10 +228,5 @@ class SeaView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
         private const val SURGE_SPEED = 7f
         private const val STARS = 34
-
-        // The logo's, whatever the theme (docs/DESIGN.md "Logo").
-        private const val MAINSAIL = 0xFFE36F9A.toInt()
-        private const val HULL_DARK = 0xFF369E80.toInt()
-        private const val HULL_LIGHT = 0xFF288075.toInt()
     }
 }

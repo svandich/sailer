@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same logo as the launcher icon (docs/DESIGN.md "Logo"); logoJib/logoHull switch to the on-dark variant at night. -->
+<!-- Same logo as the launcher icon (docs/DESIGN.md "Logo"), in the colors of the theme. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="64dp"
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path
-        android:fillColor="@color/rose"
+        android:fillColor="?attr/sailerMainsail"
         android:pathData="M34,5C44,16 50,30 51,43H34Z" />
     <path
-        android:fillColor="@color/logoJib"
+        android:fillColor="?attr/sailerJib"
         android:pathData="M30,14C27,24 22,35 14,43H30Z" />
     <path
-        android:fillColor="@color/logoHull"
+        android:fillColor="?attr/sailerHull"
         android:pathData="M7,48H57C54,54 48,58 40,58H20C14,58 9,54 7,48Z" />
 </vector>

@@ -22,6 +22,12 @@
     <color name="infoText">@color/foam</color>
     <color name="logoJib">#FFFFFF</color>
     <color name="logoHull">@color/lagoon</color>
+    <color name="ucursos_logoJib">#FFFFFF</color>
+    <color name="ucursos_logoHull">@color/icon_ucursos_hull</color>
+    <color name="classic_logoJib">#FFFFFF</color>
+    <color name="classic_logoHull">@color/icon_classic_hull</color>
+    <color name="cobalt2_logoJib">#FFFFFF</color>
+    <color name="cobalt2_logoHull">@color/icon_cobalt2_hull</color>
 
     <color name="classic_colorPrimary">#649DE8</color>
     <color name="classic_onPrimary">#000000</color>

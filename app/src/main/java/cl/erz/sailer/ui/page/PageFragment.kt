@@ -60,7 +60,7 @@ import java.text.Normalizer
 
 /**
  * One of the site's pages, native: fetched with the app's session, read by
- * PageParser and listed by PageAdapter. MainActivity shows a course's sections
+ * PageParser and listed by PageAdapter. HomeActivity shows a course's sections
  * with it, PageActivity whatever is opened from them.
  */
 class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
