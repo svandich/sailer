@@ -253,9 +253,9 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         posterPage = 0
         adapter.forgetChanges()
         formView = null
-        // A profile is a card, not rows.
+        // Cards, not rows.
         binding.list.removeItemDecoration(divider)
-        if (page.blocks.none { it is Block.Profile }) binding.list.addItemDecoration(divider)
+        if (page.blocks.none { it is Block.Profile || it is Block.Form }) binding.list.addItemDecoration(divider)
         val hasForm = page.blocks.any { it is Block.Form }
         leaveForm.isEnabled = hasForm
         // Pulling down would lose what was typed.
@@ -417,7 +417,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         form.fields.none { it is SiteForm.Text && it.kind == SiteForm.TextKind.RICH && !RichInput.canEdit(it.value) }
 
     private fun newForm(form: SiteForm, onSubmit: (FormView, SiteForm.Submit) -> Unit) = FormView(
-        requireContext(), form, childFragmentManager, Palette.of(requireContext()), adapter.richText,
+        requireContext(), form, childFragmentManager, Palette.of(requireContext()), adapter.richText, viewLifecycleOwner.lifecycleScope, this,
         pickFiles = { onPicked ->
             onFilesPicked = onPicked
             filePicker.launch("*/*")
@@ -438,7 +438,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
             }
             try {
                 val answers = mutableMapOf<SiteForm.File, List<String>>()
-                for ((field, files) in view.files) answers[field] = files.map { file ->
+                for ((field, files) in view.files) if (view.state.isShown(field)) answers[field] = files.map { file ->
                     val answer = try {
                         FormState.uploadAnswer(client.upload((page?.url ?: form.action).substringBefore('?') + "?", file))
                     } catch (e: IOException) {

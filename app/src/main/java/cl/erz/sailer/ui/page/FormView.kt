@@ -1,32 +1,48 @@
 package cl.erz.sailer.ui.page
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.InputFilter
 import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentManager
 import cl.erz.sailer.R
 import cl.erz.sailer.page.FormState
+import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.SiteClient
 import cl.erz.sailer.page.SiteForm
+import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.ui.theme.Palette
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.radiobutton.MaterialRadioButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -41,6 +57,8 @@ class FormView(
     private val fragmentManager: FragmentManager,
     private val palette: Palette,
     private val richText: RichText,
+    private val scope: CoroutineScope,
+    private val listener: PageAdapter.Listener,
     private val pickFiles: ((List<Uri>) -> Unit) -> Unit,
     private val onSubmit: (FormView, SiteForm.Submit) -> Unit,
 ) : LinearLayout(context) {
@@ -56,11 +74,14 @@ class FormView(
     private val submitButtons = mutableListOf<Pair<SiteForm.Submit, MaterialButton>>()
     private val inflater = LayoutInflater.from(context)
     private var isRefreshing = false
+    // Where the next control goes: the form itself or a section's card.
+    private var target: LinearLayout = this
 
     init {
         orientation = VERTICAL
         setPadding(dp(16), dp(8), dp(16), dp(24))
         for (field in form.fields.filter { it.group == null }) add(field)
+        target = this
         for (submit in form.submits.filter { it.group == null }) addSubmit(submit)
         for (group in form.fields.mapNotNull { it.group }.distinct()) addGroup(group)
         refresh()
@@ -110,23 +131,46 @@ class FormView(
         val (view, refresh) = when (field) {
             is SiteForm.Hidden -> return
             is SiteForm.Text -> text(field)
-            is SiteForm.Choice -> choice(field)
+            is SiteForm.Choice -> if (field.isOpen && field.options.size <= MAX_OPEN) options(field) else choice(field)
             is SiteForm.Check -> check(field)
             is SiteForm.Date -> date(field)
             is SiteForm.Time -> time(field)
             is SiteForm.Recipients -> recipients(field)
             is SiteForm.File -> file(field)
             is SiteForm.Info -> info(field)
-            is SiteForm.Section -> TextView(context).apply {
-                text = field.label
-                textSize = 14f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextColor(palette.accentText)
-                setPadding(0, dp(24), 0, dp(4))
-            } to {}
+            is SiteForm.Section -> section(field) to {}
         }
         rows += Row(field, view, refresh)
-        if (view.parent == null) addView(view)
+        if (view.parent == null) target.addView(view)
+    }
+
+    /** A title with what it's about; the fields after it go in the same card. */
+    private fun section(field: SiteForm.Section): View {
+        val title = LinearLayout(context).apply {
+            orientation = VERTICAL
+            addView(TextView(context).apply {
+                text = field.label
+                textSize = 16f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentText)
+            })
+            if (field.note.isNotEmpty() && field.note != field.label) addView(note(field.note))
+        }
+        if (field.group != null) return title.apply { setPadding(0, dp(24), 0, dp(4)) }
+        val inside = LinearLayout(context).apply {
+            orientation = VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(title)
+        }
+        target = inside
+        return MaterialCardView(context).apply {
+            setCardBackgroundColor(palette.surface)
+            radius = dp(16).toFloat()
+            cardElevation = 0f
+            strokeColor = palette.divider
+            strokeWidth = dp(1)
+            addView(inside)
+        }.also { addView(it, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }) }
     }
 
     /** Brings every control up to date: one field can change others. */
@@ -148,7 +192,9 @@ class FormView(
 
     // --- Controls ---
 
-    private fun label(field: SiteForm.Field) = field.label.ifEmpty { fallbackLabel(field) } + if (field.isRequired) " *" else ""
+    private fun label(field: SiteForm.Field) = field.label.ifEmpty { fallbackLabel(field) } +
+        // Nothing to demand where there's always something picked.
+        if (field.isRequired && (field as? SiteForm.Choice)?.selected.isNullOrEmpty()) " *" else ""
 
     private fun fallbackLabel(field: SiteForm.Field): String = context.getString(
         when (field) {
@@ -164,6 +210,7 @@ class FormView(
         val input = layout.editText!!
         layout.hint = label(field)
         if (field.hint.isNotEmpty()) layout.placeholderText = field.hint
+        if (field.note.isNotEmpty()) layout.helperText = field.note
         val isLong = field.kind == SiteForm.TextKind.PLAIN || field.kind == SiteForm.TextKind.RICH
         input.inputType = when (field.kind) {
             SiteForm.TextKind.EMAIL -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
@@ -176,8 +223,11 @@ class FormView(
         }
         if (field.maxLength > 0) {
             input.filters = arrayOf(InputFilter.LengthFilter(field.maxLength))
-            layout.isCounterEnabled = true
+            // Only once it matters.
             layout.counterMaxLength = field.maxLength
+            fun count(length: Int) { layout.isCounterEnabled = length >= field.maxLength * 0.8 }
+            count(field.value.length)
+            input.doAfterTextChanged { count(it?.length ?: 0) }
         }
         input.setText(if (field.kind == SiteForm.TextKind.RICH) RichInput.fromHtml(field.value) else field.value)
         input.doAfterTextChanged {
@@ -192,6 +242,7 @@ class FormView(
         val layout = inflater.inflate(R.layout.form_choice, box, false) as TextInputLayout
         val input = layout.editText as MaterialAutoCompleteTextView
         layout.hint = label(field)
+        if (field.note.isNotEmpty()) layout.helperText = field.note
         val labels = field.options.map {
             // An empty category is just its count, "(33)".
             if (it.label.isEmpty() || it.label.startsWith("(")) "${context.getString(R.string.form_none)} ${it.label}".trim() else it.label
@@ -217,18 +268,60 @@ class FormView(
         }
     }
 
-    private fun check(field: SiteForm.Check): Pair<View, () -> Unit> = MaterialCheckBox(context).apply {
-        text = label(field)
-        textSize = 15f
-        minHeight = dp(48)
-        setTextColor(palette.onSurface)
-        isChecked = field.isChecked
-        setOnCheckedChangeListener { _, isChecked ->
-            state[field] = if (isChecked) field.value else ""
-            error = null
-            refresh()
+    /** All the options in sight, each with its second line and its picture. */
+    private fun options(field: SiteForm.Choice): Pair<View, () -> Unit> {
+        val box = LinearLayout(context).apply { orientation = VERTICAL; setPadding(0, dp(16), 0, 0) }
+        box.addView(TextView(context).apply { text = label(field); textSize = 13f; setTextColor(palette.onSurfaceMuted) })
+        val buttons = field.options.map { option ->
+            MaterialRadioButton(context).apply {
+                text = SpannableStringBuilder(option.label).apply {
+                    if (option.detail.isNotEmpty()) {
+                        append("\n" + option.detail)
+                        setSpan(ForegroundColorSpan(palette.onSurfaceMuted), option.label.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(RelativeSizeSpan(0.85f), option.label.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                textSize = 16f
+                minHeight = dp(if (option.image != null || option.detail.isNotEmpty()) 56 else 48)
+                setPaddingRelative(dp(8), 0, 0, 0)
+                setTextColor(palette.onSurface)
+                setOnClickListener {
+                    state[field] = option.value
+                    (box.getChildAt(0) as TextView).error = null
+                    this@FormView.refresh()
+                }
+                option.image?.let { url ->
+                    scope.launch {
+                        val bitmap = SiteIcons.load(context, url, dp(40)) ?: return@launch
+                        val round = RoundedBitmapDrawableFactory.create(resources, bitmap).apply { isCircular = true; setBounds(0, 0, dp(40), dp(40)) }
+                        setCompoundDrawablesRelative(null, null, round, null)
+                    }
+                }
+            }
         }
-    } to {}
+        buttons.forEach { box.addView(it, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        if (field.note.isNotEmpty()) box.addView(note(field.note))
+        return box to { buttons.forEachIndexed { i, button -> button.isChecked = field.options[i].value == state[field] } }
+    }
+
+    private fun note(words: String) = TextView(context).apply { text = words; textSize = 12f; setTextColor(palette.onSurfaceMuted) }
+
+    private fun check(field: SiteForm.Check): Pair<View, () -> Unit> {
+        // Something to accept is a box to tick; anything else, a setting.
+        val button: CompoundButton = if (field.isRequired) MaterialCheckBox(context) else SwitchMaterial(context)
+        return button.apply {
+            text = label(field)
+            textSize = 16f
+            minHeight = dp(56)
+            setTextColor(palette.onSurface)
+            isChecked = field.isChecked
+            setOnCheckedChangeListener { _, isChecked ->
+                state[field] = if (isChecked) field.value else ""
+                error = null
+                refresh()
+            }
+        } to {}
+    }
 
     /** A box that looks like the others but opens a picker. */
     private fun picker(field: SiteForm.Field, icon: Int, open: () -> Unit): TextInputLayout {
@@ -384,13 +477,49 @@ class FormView(
     private fun info(field: SiteForm.Info): Pair<View, () -> Unit> = LinearLayout(context).apply {
         orientation = VERTICAL
         setPadding(0, dp(12), 0, dp(4))
-        addView(TextView(context).apply { text = field.label; textSize = 13f; setTextColor(palette.onSurfaceMuted) })
-        addView(TextView(context).apply {
+        val words = LinearLayout(context).apply { orientation = VERTICAL }
+        words.addView(TextView(context).apply { text = field.label; textSize = 13f; setTextColor(palette.onSurfaceMuted) })
+        if (field.html.isNotEmpty()) words.addView(TextView(context).apply {
             textSize = 16f
             setTextColor(palette.onSurface)
             richText.set(this, field.html.replace(Regex("<(/?)h[12]"), "<$1p"))
         })
+        val person = field.image?.let { Person(field.label, it, null) }
+        if (person == null) addView(words)
+        else addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(photo(person), LayoutParams(dp(72), if (person.largePhoto != null) dp(108) else dp(72)).apply { marginEnd = dp(16) })
+            addView(words, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        for (link in field.links) addView(TextView(context).apply {
+            text = link.label
+            textSize = 16f
+            minHeight = dp(48)
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(palette.onSurface)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_chevron_right, 0)
+            compoundDrawablePadding = dp(8)
+            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(palette.onSurfaceMuted))
+            background = rowBackground()
+            setOnClickListener { listener.onLink(link) }
+        })
     } to {}
+
+    private fun photo(person: Person) = ShapeableImageView(context).apply {
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        shapeAppearanceModel = shapeAppearanceModel.withCornerSize(dp(12).toFloat())
+        contentDescription = person.name
+        setOnClickListener { listener.onPhoto(person) }
+        scope.launch {
+            val bitmap = person.largePhoto?.let { SiteIcons.loadImage(context, it, PHOTO_PX) } ?: SiteIcons.load(context, person.avatar!!, dp(108))
+            bitmap?.let(::setImageBitmap)
+        }
+    }
+
+    private fun rowBackground() = android.util.TypedValue().let {
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+        androidx.core.content.ContextCompat.getDrawable(context, it.resourceId)
+    }
 
     // --- Validation ---
 
@@ -403,7 +532,8 @@ class FormView(
                 is TextInputLayout -> view.error = if (isMissing) message else null
                 is MaterialCheckBox -> view.error = if (isMissing) message else null
                 is LinearLayout -> when (row.field) {
-                    is SiteForm.Choice -> {
+                    is SiteForm.Choice -> if (view.getChildAt(0) is TextView) (view.getChildAt(0) as TextView).error = if (isMissing) message else null
+                    else {
                         val isOther = state[row.field] == SiteForm.OTHER
                         (view.getChildAt(0) as TextInputLayout).error = if (isMissing && !isOther) message else null
                         (view.getChildAt(1) as TextInputLayout).error = if (isMissing && isOther) message else null
@@ -421,5 +551,7 @@ class FormView(
 
     private companion object {
         const val PICKER = "form_picker"
+        const val MAX_OPEN = 6
+        const val PHOTO_PX = 600
     }
 }

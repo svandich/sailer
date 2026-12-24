@@ -44,7 +44,8 @@ internal class FormReader(private val form: Element, private val url: String) {
             val group = groupOf(row)
             val cell = row.selectFirst("> td") ?: continue
             if (row.hasClass("separador")) {
-                fields += Section(text(cell), group)
+                val note = text(cell.selectFirst("em")).replaceFirstChar(Char::uppercase)
+                fields += Section(text(cell.clone().apply { select("em").remove() }).ifEmpty { note }, group, note)
                 continue
             }
             val label = text(row.selectFirst("> th"))
@@ -81,7 +82,7 @@ internal class FormReader(private val form: Element, private val url: String) {
                 name.isEmpty() -> if (e.attr("type") == "file") isComplete = false
                 // Looks people up as you type; and lists to pick several from.
                 name == "q" || (e.tagName() == "select" && e.hasAttr("multiple")) -> isComplete = false
-                e.attr("type") == "hidden" && e.hasClass("_upload") -> fields += SiteForm.File(name, own, required, group)
+                e.attr("type") == "hidden" && e.hasClass("_upload") -> fields += SiteForm.File(name, own, required, group, choiceOf(e, cell))
                 e.attr("type") == "hidden" && e.parent()?.hasClass("calendario") == true ->
                     fields += SiteForm.Date(name, own, e.attr("value").toLongOrNull()?.takeIf { it > 0 }, required, group)
                 e.attr("type") == "hidden" -> fields += Hidden(name, e.attr("value"))
@@ -96,8 +97,8 @@ internal class FormReader(private val form: Element, private val url: String) {
                 )
                 e.attr("type") == "radio" -> if (radios.add(name)) {
                     val options = cell.select("input[type=radio][name=\"$name\"]")
-                    fields += Choice(name, own.takeIf { it != text(e.closest("label")) } ?: label, options.map { Option(it.attr("value"), text(it.closest("label") ?: it.parent())) },
-                        options.firstOrNull { it.hasAttr("checked") }?.attr("value"), null, required, group)
+                    fields += Choice(name, own.takeIf { it != text(e.closest("label")) } ?: label, options.map(::option),
+                        options.firstOrNull { it.hasAttr("checked") }?.attr("value"), null, required, group, isOpen = true)
                 }
                 e.attr("type") == "checkbox" -> fields += Check(
                     name, text(e.closest("label")).ifEmpty { label }, e.attr("value").ifEmpty { "on" }, e.hasAttr("checked"),
@@ -118,7 +119,39 @@ internal class FormReader(private val form: Element, private val url: String) {
         // "Intervalo: [date] hasta [date]" reads better as two fields of their own.
         val dates = fields.drop(start).filterIsInstance<SiteForm.Date>()
         if (dates.size == 2 && dates[1].label == UNTIL) fields[fields.indexOf(dates[0])] = dates[0].copy(label = FROM)
-        if (fields.drop(start).all { it is Hidden } && label.isNotEmpty() && text(cell).isNotEmpty()) fields += Info(label, richHtml(cell), group)
+        if (fields.drop(start).all { it is Hidden } && label.isNotEmpty() && text(cell).isNotEmpty()) fields += info(cell, label, group)
+        val note = cell.select(".ayuda").joinToString(" ", transform = ::text).trim()
+        val noted = (start until fields.size).firstOrNull { fields[it] is SiteForm.Text || fields[it] is Choice }
+        if (note.isNotEmpty() && noted != null) fields[noted] = when (val field = fields[noted]) {
+            is SiteForm.Text -> field.copy(note = note)
+            is Choice -> field.copy(note = note)
+            else -> field
+        }
+    }
+
+    private fun info(cell: Element, label: String, group: String?): Info {
+        val links = cell.select("a.boton[href]").filterNot(PageParser::isScript).map { Link(text(it), it.absUrl("href")) }
+        val image = cell.selectFirst("img.foto, img.avatar")?.absUrl("src")
+        val rest = cell.clone().apply { select("a.boton, img.foto, img.avatar").remove() }
+        rest.setBaseUri(cell.baseUri())
+        return Info(label, if (text(rest).isEmpty()) "" else richHtml(rest), group, image, links)
+    }
+
+    /** A radio button's label, second line and the picture it would set. */
+    private fun option(radio: Element): Option {
+        val whole = radio.closest("label") ?: radio.parent()!!
+        val title = text(whole.selectFirst("h1")).ifEmpty { text(whole) }
+        val script = radio.attr("onclick")
+        val image = IMAGE.find(script)?.groupValues?.get(1)
+            ?: COPIED.find(script)?.let { form.getElementById(it.groupValues[1])?.selectFirst("img")?.absUrl("src") }
+        return Option(radio.attr("value"), title, text(whole.selectFirst("h2")), image)
+    }
+
+    /** The radio button [input] shows up with. */
+    private fun choiceOf(input: Element, cell: Element): Pair<String, String>? {
+        val hidden = input.parents().takeWhile { it !== cell }.firstOrNull { "none" in it.attr("style") } ?: return null
+        val radio = hidden.parent()?.takeIf { it !== cell }?.selectFirst("input[type=radio]") ?: return null
+        return radio.attr("name") to radio.attr("value")
     }
 
     /** The words between an input and the one before it: "hasta". */
@@ -152,6 +185,9 @@ internal class FormReader(private val form: Element, private val url: String) {
         // In the site's language, like the rest of its labels.
         const val FROM = "Desde"
         const val UNTIL = "Hasta"
+        // $('#avatar').html( '<img src=\'...\' />' ) and $('#avatar').html( $('#foto').html() )
+        val IMAGE = Regex("""<img[^>]*src=\\?['"]([^'"\\]+)""")
+        val COPIED = Regex("""\$\('#(\w+)'\)\.html\(\)""")
         val TEXT_TYPES = setOf("text", "email", "number", "url", "tel", "search")
     }
 }

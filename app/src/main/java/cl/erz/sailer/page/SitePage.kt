@@ -144,6 +144,8 @@ data class SiteForm(
         val isRequired: Boolean get() = false
         /** Fields hidden until asked for, like a mail's scheduled date. */
         val group: String? get() = null
+        /** The site's explanation of it. */
+        val note: String get() = ""
     }
 
     data class Hidden(override val name: String, val value: String) : Field {
@@ -155,14 +157,19 @@ data class SiteForm(
     data class Text(
         override val name: String, override val label: String, val value: String, val kind: TextKind,
         val hint: String, val maxLength: Int, override val isRequired: Boolean, override val group: String? = null,
+        override val note: String = "",
     ) : Field
 
-    data class Option(val value: String, val label: String)
+    /** [detail] is its second line; [image], what picking it looks like. */
+    data class Option(val value: String, val label: String, val detail: String = "", val image: String? = null)
 
     data class Choice(
         override val name: String, override val label: String, val options: List<Option>, val selected: String?,
         /** Where the text goes when "Otro..." ([OTHER]) is picked. */
         val otherName: String?, override val isRequired: Boolean, override val group: String? = null,
+        override val note: String = "",
+        /** The site shows all of them at once, instead of in a menu. */
+        val isOpen: Boolean = false,
     ) : Field
 
     data class Check(
@@ -192,14 +199,21 @@ data class SiteForm(
     ) : Field
 
     /** Files are uploaded first; [name] ("archivo[]") then takes what the site answers. */
-    data class File(override val name: String, override val label: String, override val isRequired: Boolean, override val group: String? = null) : Field
+    data class File(
+        override val name: String, override val label: String, override val isRequired: Boolean, override val group: String? = null,
+        /** The choice it belongs to, by name and value: "Personalizado..." */
+        val onlyWith: Pair<String, String>? = null,
+    ) : Field
 
     /** Something the form only shows. */
-    data class Info(override val label: String, val html: String, override val group: String? = null) : Field {
+    data class Info(
+        override val label: String, val html: String, override val group: String? = null,
+        val image: String? = null, val links: List<Link> = emptyList(),
+    ) : Field {
         override val name = ""
     }
 
-    data class Section(override val label: String, override val group: String? = null) : Field {
+    data class Section(override val label: String, override val group: String? = null, override val note: String = "") : Field {
         override val name = ""
     }
 

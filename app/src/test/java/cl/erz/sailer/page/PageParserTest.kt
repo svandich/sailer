@@ -147,6 +147,33 @@ class PageParserTest {
         assertNull(large("https://static.u-cursos.cl/r/usuario/1/datos_usuario/av_1.jpg"))
     }
 
+    @Test fun profileFormKeepsItsExplanations() {
+        val html = """<form method="post" action="?"><table><tbody>
+            <tr class="separador"><td>Información Privada <em>sólo visible por profesores</em></td></tr>
+            <tr><th>Foto Oficial</th><td id="foto"><img class="photo foto" src="/f.jpg"><p>Cámbiala</p></td></tr>
+            <tr><th>Datos</th><td><a class="boton" href="https://a.cl/">Uno</a> <a class="boton" href="https://b.cl/">Dos</a></td></tr>
+            <tr><th>Avatar</th><td><div id="avatar"><img class="avatar" src="/a.jpg"></div><span class="ayuda">Sin ofender.</span><ul>
+            <li><label><input type="radio" name="tipo" value="ninguno" onclick="${'$'}('#avatar').html( '&lt;img src=\'https://www.u-cursos.cl/DR.svg\' /&gt;' )">Ninguno</label></li>
+            <li><label><input type="radio" name="tipo" value="foto" onclick="${'$'}('#avatar').html( ${'$'}('#foto').html() )" checked>Usar mi foto</label></li>
+            <li><label><input type="radio" name="tipo" value="otro">Personalizado...</label><div style="display: none"><input type="hidden" name="avatar[]" class="_upload"></div></li></ul></td></tr>
+            <tr><th>Orden</th><td><label><h1><input type="radio" name="listas" value="a" checked> Apellidos</h1><h2>Social</h2></label></td></tr>
+            </tbody></table><input type="submit" value="Guardar"></form>"""
+        val form = (page(html, "datos_usuario/editar", "datos_usuario").blocks.single() as Block.Form).form
+        assertEquals(SiteForm.Section("Información Privada", note = "Sólo visible por profesores"), form.fields[0])
+        assertEquals("https://www.u-cursos.cl/f.jpg", (form.fields[1] as SiteForm.Info).image)
+        assertEquals(listOf(Link("Uno", "https://a.cl/"), Link("Dos", "https://b.cl/")), (form.fields[2] as SiteForm.Info).links)
+        val avatar = form.fields[3] as SiteForm.Choice
+        assertEquals("Sin ofender.", avatar.note)
+        assertEquals(listOf("https://www.u-cursos.cl/DR.svg", "https://www.u-cursos.cl/f.jpg", null), avatar.options.map { it.image })
+        val file = form.fields[4] as SiteForm.File
+        val state = FormState(form)
+        assertFalse(state.isShown(file))
+        assertEquals(listOf("" to "avatar[]"), state.encode(form.submits.single(), mapOf(file to listOf("x"))).filter { "avatar" in it.first }.map { it.second to it.first })
+        state[avatar] = "otro"
+        assertTrue(state.isShown(file))
+        assertEquals(SiteForm.Option("a", "Apellidos", "Social"), (form.fields[5] as SiteForm.Choice).options.single())
+    }
+
     @Test fun frontPageNewsAreCompleted() {
         val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
         val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")

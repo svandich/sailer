@@ -85,6 +85,8 @@ class FormState(val form: SiteForm) {
     fun isShown(field: SiteForm.Field): Boolean = when {
         field is SiteForm.Hidden -> false
         field.group != null && field.group !in openGroups -> false
+        field is SiteForm.File && field.onlyWith != null ->
+            form.fields.firstOrNull { it is SiteForm.Choice && it.name == field.onlyWith.first }?.let { this[it] == field.onlyWith.second } != false
         field is SiteForm.Time -> form.fields.none { it is SiteForm.Check && it.hidesTimes && this[it].isNotEmpty() }
         // Only what starts and ends on the same day can repeat.
         field.name.endsWith("[repetir]") -> interval?.let { (a, b) -> date(a) != null && date(a) == date(b) } != false
@@ -122,7 +124,7 @@ class FormState(val form: SiteForm) {
             is SiteForm.Recipients -> field.options.filter { it in recipients }.forEach { result += it.name to it.value }
             is SiteForm.File -> {
                 result += field.name to ""
-                files[field].orEmpty().forEachIndexed { i, answer -> result += field.name.replace("[]", "[$i]") to answer }
+                if (isShown(field)) files[field].orEmpty().forEachIndexed { i, answer -> result += field.name.replace("[]", "[$i]") to answer }
             }
             is SiteForm.Text -> result += field.name to if (field.kind == SiteForm.TextKind.PLAIN) this[field].replace("\r\n", "\n").replace("\n", "\r\n") else this[field]
             is SiteForm.Time -> result += field.name to this[field]
