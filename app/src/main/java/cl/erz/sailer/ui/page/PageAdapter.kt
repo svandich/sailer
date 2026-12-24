@@ -313,7 +313,9 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             avatar != null -> bindImage(icon, avatar, isRound = true)
             else -> icon.visibility = View.GONE
         }
-        bindRole(view, item.person?.role.takeIf { item.icon == null && avatar != null })
+        // In the history, over what was published.
+        val isService = item.icon != null && "/servicios/" in item.icon
+        bindRole(view, item.person?.role.takeIf { isService || (item.icon == null && avatar != null) })
         view.findViewById<View>(R.id.avatar).visibility = icon.visibility
         icon.openPhoto(item.person.takeIf { item.icon == null })
         bindUnread(view, view.findViewById(R.id.title), isUnread, hasPicture = icon.visibility == View.VISIBLE)
