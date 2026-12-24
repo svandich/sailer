@@ -183,6 +183,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Shares -> TYPE_SHARES
         is Block.Charts -> TYPE_CHARTS
         is Block.Question -> TYPE_QUESTION
+        is Block.Grade -> TYPE_GRADE
         is Block.Photos -> TYPE_PHOTOS
         is Block.Switches -> TYPE_SWITCHES
         is Block.Filter -> TYPE_FILTER
@@ -274,6 +275,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Shares -> bindShares(view, block)
             is Block.Charts -> bindCharts(view as LinearLayout, block, holder)
             is Block.Question -> bindQuestion(view as LinearLayout, block)
+            is Block.Grade -> bindGrade(view as LinearLayout, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
             is Block.Filter -> bindFilter(view as FrameLayout, block)
@@ -713,6 +715,29 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = view.dp(8); gravity = Gravity.CENTER_HORIZONTAL })
     }
 
+    private fun bindGrade(view: LinearLayout, block: Block.Grade) {
+        view.removeAllViews()
+        val context = view.context
+        fun line(text: String, size: Float, color: Int, isBold: Boolean = false) = TextView(context).apply {
+            show(text)
+            textSize = size
+            setTextColor(color)
+            if (isBold) typeface = Typeface.DEFAULT_BOLD
+        }
+        view.addView(line(block.title, 22f, palette.onSurface, isBold = true))
+        view.addView(line(listOf(block.category, block.date).filter { it.isNotEmpty() }.joinToString(" · "), 14f, palette.onSurfaceMuted))
+        view.addView(ChipGroup(context).also { bindLinks(it, listOfNotNull(block.consult?.copy(label = context.getString(R.string.page_consult)))) })
+        // The site knows which ones fail, in any scale.
+        view.addView(line(block.value?.text.orEmpty().ifEmpty { "–" }, 64f, toneColor(block.value?.tone ?: Tone.NONE, palette.onSurface), isBold = true).apply {
+            contentDescription = block.value?.let { context.getString(R.string.page_your_grade) + ": " + it.text }
+        })
+        view.addView(ChipGroup(context).apply {
+            chipSpacingHorizontal = dp(6)
+            chipSpacingVertical = dp(4)
+            bindPills(this, emptyList(), block.cells.map { Pill("${it.label}: ${it.text}", it.tone) })
+        })
+    }
+
     private fun bindQuestion(view: LinearLayout, block: Block.Question) {
         view.removeAllViews()
         val context = view.context
@@ -888,6 +913,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_SHARES = 15
         const val TYPE_CHARTS = 16
         const val TYPE_QUESTION = 17
+        const val TYPE_GRADE = 18
         const val PHOTO_PX = 600
         const val DOT_DP = 8
     }

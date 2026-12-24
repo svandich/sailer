@@ -60,8 +60,8 @@ class PageParserTest {
         fun grade(id: Int, title: String) = """<tr><td><h1>$title <a class="opcion stats" href="?id_evaluacion=$id&escala=0"><span class="tooltip">Estadísticas</span></a></h1></td><td><h1 class="strong">5.0</h1></td></tr>"""
         val head = "<table><thead><tr><th>Evaluación</th><th>Prom.</th></tr></thead><tbody>"
         val grades = page("$head${grade(1, "C1+C2 (50%)")}${grade(2, "Nota final")}${grade(3, "Nota Final")}</tbody></table>", "notas/alumno", "notas")
-        assertEquals("${course}notas/alumno?id_evaluacion=1&escala=0", Grades.statistics(Grades.find(rows[0].url!!, grades)!!)?.url)
-        assertEquals("${course}notas/alumno?id_evaluacion=3&escala=0", Grades.statistics(Grades.find(rows[1].url!!, grades)!!)?.url)
+        assertEquals("${course}notas/alumno?id_evaluacion=1&escala=0", Grades.find(rows[0].url!!, grades)?.url)
+        assertEquals("${course}notas/alumno?id_evaluacion=3&escala=0", Grades.find(rows[1].url!!, grades)?.url)
         assertNull(Grades.find(rows[1].url!!, page("$head${grade(1, "Examen")}</tbody></table>", "notas/alumno", "notas")))
         assertNull(Grades.find("${course}notas/", grades))
     }
@@ -462,6 +462,32 @@ class PageParserTest {
         ).blocks.single() as Block.Shares
         assertEquals("Resumen" to "27", shares.label to shares.value)
         assertEquals(listOf(Share("Entregada", 16f, "16", Tone.OK), Share("Cerrada", 11f, "11", Tone.WRONG)), shares.shares)
+    }
+
+    @Test fun gradePage() {
+        val list = page(
+            """<table><thead><tr><th>Evaluación</th><th>P1</th><th>Prom.</th></tr></thead><tr class="separador"><td colspan="0">Controles</td></tr><tbody>
+               <tr class="nuevo"><td><h1>Control 1 <a class="opcion stats" href="?id_evaluacion=7&escala=0&_modal=1#estadisticas"><span class="tooltip">Estadísticas</span></a></h1><h2>12 Sep</h2></td>
+               <td><h1><span class="wrong">3.4</span></h1><h2>1/1</h2></td><td><h1 class="strong"><span class="wrong">3.4</span></h1><h2 class="hover">
+               <form id="correo_1" action="${course}correo/mensaje" method="post"><input type="hidden" name="c[tema]" value="Consulta"><a href="javascript:x()">Consultar...</a></form></h2></td></tr></tbody></table>""",
+            "notas/alumno", "notas",
+        )
+        val item = list.blocks.last() as Block.Item
+        assertEquals(emptyList<Link>(), item.links)
+        assertEquals("${course}notas/alumno?id_evaluacion=7&escala=0", item.url)
+        assertEquals(item, Grades.find(item.url!!, list))
+        assertNull(Grades.find("${course}notas/alumno?id_evaluacion=0&escala=1", list))
+
+        val chart = Block.Charts(emptyList())
+        val mean = Block.Field("Promedio", "3.5")
+        val other = Block.Field("Promedio", "3.0")
+        val blocks = Grades.page(item.copy(detail = "Bien&lt;br /&gt;hecho"), listOf(Block.Heading("P1"), other, chart, Block.Heading("P2"), mean, chart, Block.Heading("Prom."), mean, chart), "Estadísticas", "Detalle")
+        val top = blocks.first() as Block.Grade
+        assertEquals(listOf("Control 1", "Controles", "12 Sep"), listOf(top.title, top.category, top.date))
+        assertEquals(Cell("Prom.", "3.4", Tone.WRONG), top.value)
+        assertEquals("${course}correo/mensaje", top.consult?.url)
+        assertEquals(listOf("c[tema]" to "Consulta"), top.consult?.post)
+        assertEquals(listOf(chart, Block.Heading("Estadísticas"), mean, Block.Heading("Detalle"), Block.Text("Bien<br>hecho"), Block.Heading("P1"), chart, other), blocks.drop(1))
     }
 
     @Test fun gradesOfTheClass() {

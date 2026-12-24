@@ -165,6 +165,9 @@
     <string name="pdf_page">Página %1$d de %2$d</string>
     <string name="pdf_unreadable">No se puede mostrar este PDF: puede tener contraseña o estar dañado. Prueba descargándolo.</string>
     <string name="page_question">Pregunta %1$s</string>
+    <string name="page_consult">Enviar consulta</string>
+    <string name="page_statistics">Estadísticas</string>
+    <string name="page_detail">Detalle</string>
     <string name="page_your_grade">Tu nota</string>
     <string name="page_chosen">Tu respuesta</string>
     <string name="page_photo">Foto</string>

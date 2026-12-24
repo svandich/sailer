@@ -94,6 +94,12 @@ sealed interface Block {
         val star: Star? = null,
         val isUnread: Boolean = false,
         val links: List<Link> = emptyList(),
+        val grade: GradeInfo? = null,
+    ) : Block
+
+    /** The top of a grade's page; [cells] are its questions. */
+    data class Grade(
+        val title: String, val category: String, val date: String, val value: Cell?, val cells: List<Cell>, val consult: Link?,
     ) : Block
 
     /** A message: a forum's, a mail's, a blog entry or news. */
@@ -179,6 +185,9 @@ data class Chart(
 )
 
 data class Series(val name: String, val values: List<Float>, val tone: Tone = Tone.NONE)
+
+/** What a grade's page needs besides its row: where the class's [statistics] are, and the form to ask about it. */
+data class GradeInfo(val category: String, val statistics: String, val consult: Link?)
 
 /** An option of a [Block.Question]; [points] is what it was worth. */
 data class Answer(val text: String, val points: String, val isChosen: Boolean)

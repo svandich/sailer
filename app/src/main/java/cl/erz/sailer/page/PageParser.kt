@@ -384,6 +384,9 @@ object PageParser {
                 ?: shown.firstOrNull { cells[it].selectFirst("h1") != null }
                 ?: shown.firstOrNull() ?: 0
             val main = cells[mainIndex]
+            val grade = row.selectFirst("a.stats[href*=id_evaluacion]")?.takeIf { module == "notas" }?.let {
+                GradeInfo((blocks.lastOrNull { block -> block is Block.Heading } as? Block.Heading)?.text.orEmpty(), it.absUrl("href"), contact(row).firstOrNull())
+            }
 
             var person: Person? = null
             var date = ""
@@ -443,7 +446,9 @@ object PageParser {
             val actions = row.select("> td > a.salir.confirm[href]").filterNot(::isScript).map { Link(text(it), it.absUrl("href"), needsConfirmation = true) }
             val item = item(main, person, date, pills)
             return item.copy(
-                links = item.links + actions,
+                url = grade?.let { Grades.addressOf(it.statistics) } ?: item.url,
+                grade = grade,
+                links = item.links.filterNot { it.url == grade?.statistics } + actions,
                 subtitle = (listOf(item.subtitle) + state).filter { it.isNotEmpty() }.joinToString("\n"),
                 value = value, cells = others, parts = parts,
                 isUnread = row.hasClass("nuevo") || row.hasClass("new"),

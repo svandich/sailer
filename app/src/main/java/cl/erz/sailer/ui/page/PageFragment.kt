@@ -261,18 +261,17 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     /** If [url] is about one of the grades in [page]: that one, and how the class did. */
     private suspend fun onlyGrade(url: String, page: SitePage): SitePage {
-        val grade = Grades.find(url, page) ?: return page
-        val link = Grades.statistics(grade) ?: return page.copy(tabs = emptyList(), blocks = listOf(grade))
+        val item = Grades.find(url, page) ?: return page
+        val info = item.grade ?: return page
         val statistics = try {
-            val loaded = client.page(link.url)
+            val loaded = client.page(info.statistics)
             withContext(Dispatchers.Default) { PageParser.parse(loaded.html, loaded.url) }.blocks
         } catch (e: SiteClient.NotLoggedInException) {
             throw e
         } catch (e: IOException) {
-            // Its link stays, to try again.
-            return page.copy(tabs = emptyList(), blocks = listOf(grade))
+            listOf(Block.Text(getString(R.string.page_error_network)))
         }
-        return page.copy(tabs = emptyList(), blocks = listOf(grade.copy(links = grade.links - link), Block.Heading(link.label)) + statistics)
+        return page.copy(tabs = emptyList(), blocks = Grades.page(item, statistics, getString(R.string.page_statistics), getString(R.string.page_detail)))
     }
 
     /** An institution's front page with its news in full, if they come in time. */
