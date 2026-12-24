@@ -112,10 +112,7 @@ class SiteClient(private val context: Context) {
     }
 
     private fun text(connection: HttpURLConnection): String {
-        // Pages are ISO-8859-1, some of the answers to scripts UTF-8.
-        val charset = CHARSET.find(connection.contentType.orEmpty())?.groupValues?.get(1)
-            ?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
-        return connection.inputStream.use { it.readBytes() }.toString(charset)
+        return connection.inputStream.use { it.readBytes() }.toString(SiteEncoding.charsetOf(connection.contentType))
     }
 
     private fun fileName(disposition: String?): String? {
@@ -131,7 +128,6 @@ class SiteClient(private val context: Context) {
     private companion object {
         const val TIMEOUT_MS = 20_000
         const val MAX_REDIRECTS = 6
-        val CHARSET = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE)
         val LOGIN = Regex("u-cursos\\.cl/login")
     }
 }

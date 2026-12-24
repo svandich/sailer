@@ -5,6 +5,7 @@ import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import androidx.core.text.HtmlCompat
+import cl.erz.sailer.page.SiteEncoding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -99,10 +100,7 @@ class CalendarRepository(private val context: Context, private val base: String)
             // An expired session redirects to /login (or shows the public frontpage).
             if (code in 300..399) throw NotLoggedInException()
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            // The iCal export is UTF-8, the site's pages ISO-8859-1.
-            val charset = CHARSET.find(connection.contentType.orEmpty())?.groupValues?.get(1)
-                ?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
-            val body = connection.inputStream.use { it.readBytes() }.toString(charset)
+            val body = connection.inputStream.use { it.readBytes() }.toString(SiteEncoding.charsetOf(connection.contentType))
             if (expectCalendar && !body.startsWith("BEGIN:VCALENDAR")) throw NotLoggedInException()
             if (!expectCalendar && "id=\"calendario\"" !in body) throw NotLoggedInException()
             return body
@@ -144,7 +142,6 @@ class CalendarRepository(private val context: Context, private val base: String)
         private val HOLIDAY = Regex("""<li class="a[l]?most warn">(.*?)</li>""", RegexOption.DOT_MATCHES_ALL)
         private val ADD_EVENT = Regex("""<a href="(evento[^"]*)" class="boton[^"]*">(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
         private val MODULE_TABS = Regex("""<ul class="modulo">(.*?)</ul>""", RegexOption.DOT_MATCHES_ALL)
-        private val CHARSET = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE)
         private val TAB_LINK = Regex("""<a href="([^"]*)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
 
         private fun text(html: String): String =

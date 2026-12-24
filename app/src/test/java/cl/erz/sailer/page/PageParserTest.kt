@@ -133,6 +133,12 @@ class PageParserTest {
         assertEquals("<svg fill='#123456' width='1pt'><g fill='#123456'/><rect fill='#123456' stroke='#123456'/><g fill='#ff0000'/><g fill='#fff000'/></svg>", Formula.recolor(svg, "#123456"))
     }
 
+    @Test fun pagesAreReadAsWindows1252() {
+        assertEquals("Auxiliares – Escuela", byteArrayOf(0x96.toByte()).toString(SiteEncoding.charsetOf("text/html; charset=iso-8859-1")).let { "Auxiliares $it Escuela" })
+        assertEquals(Charsets.UTF_8, SiteEncoding.charsetOf("application/json; charset=UTF-8"))
+        assertEquals(Charsets.UTF_8, SiteEncoding.charsetOf(null))
+    }
+
     @Test fun eventFormHasDatesAndTimes() {
         val p = page(
             """<form method="post"><input type="hidden" name="csrf" value="c"><table class="form"><tbody><tr class="req"><th>Título</th><td><input type="text" name="evento[titulo]" maxlength="80"></td></tr>
