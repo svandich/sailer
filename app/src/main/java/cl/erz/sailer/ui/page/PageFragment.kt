@@ -38,6 +38,7 @@ import cl.erz.sailer.page.SitePage
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
+import cl.erz.sailer.page.News
 import cl.erz.sailer.page.Tone
 import cl.erz.sailer.ui.CalendarActivity
 import cl.erz.sailer.ui.theme.Palette
@@ -47,8 +48,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.text.Normalizer
 
@@ -196,7 +199,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                     host.onNotNative(finalUrl)
                     return@launch
                 }
-                show(parsed, keepPosition = isSame)
+                show(withNews(parsed), keepPosition = isSame)
             } catch (e: SiteClient.ExternalRedirectException) {
                 SiteNavigator.openOutside(activity, e.url)
             } catch (e: SiteClient.NotLoggedInException) {
@@ -213,6 +216,26 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 binding.swipe.isRefreshing = false
             }
         }
+    }
+
+    /** An institution's front page with its news in full, if they come in time. */
+    private suspend fun withNews(page: SitePage): SitePage {
+        val section = News.section(page) ?: return page
+        val scope = viewLifecycleOwner.lifecycleScope
+        var blocks = page.blocks
+        withTimeoutOrNull(NEWS_TIMEOUT_MS) {
+            var target: String? = section
+            repeat(NEWS_PAGES) {
+                val from = target?.takeIf { News.isIncomplete(blocks) } ?: return@repeat
+                // Apart, so that waiting for it can be given up.
+                val news = scope.async(Dispatchers.Default) {
+                    runCatching { client.page(from).let { PageParser.parse(it.html, it.url) } }.getOrNull()
+                }.await()
+                blocks = News.complete(blocks, news?.blocks.orEmpty())
+                target = news?.next
+            }
+        }
+        return page.copy(blocks = blocks + Block.Text("<a href=\"$section\">${getString(R.string.page_all_news)}</a>"))
     }
 
     fun reload() {
@@ -536,6 +559,8 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     }
 
     private companion object {
+        const val NEWS_TIMEOUT_MS = 5_000L
+        const val NEWS_PAGES = 2
         const val POSTERS = "afiches"
         const val MIN_ROWS_TO_FILTER = 12
         const val MENU_FILTER = 2001

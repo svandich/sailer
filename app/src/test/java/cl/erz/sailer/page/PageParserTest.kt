@@ -133,6 +133,19 @@ class PageParserTest {
         assertEquals("<svg fill='#123456' width='1pt'><g fill='#123456'/><rect fill='#123456' stroke='#123456'/><g fill='#ff0000'/><g fill='#fff000'/></svg>", Formula.recolor(svg, "#123456"))
     }
 
+    @Test fun frontPageNewsAreCompleted() {
+        val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
+        val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")
+        assertEquals(news, News.section(front))
+        assertTrue(News.isIncomplete(front.blocks))
+        val post = Block.Post("7", "Uno", "x", Person("Ana", null, null), "7h", "<p>Hola <b>a todos</b></p>", pills = listOf(Pill("Deportes")))
+        val (heading, one, two) = News.complete(front.blocks, listOf(post))
+        assertEquals(Block.Heading("Noticias"), heading)
+        assertEquals(Block.Item("Uno", "${news}o/7", "Hola a todos", post.person, "7h", pills = post.pills), one)
+        assertEquals(front.blocks[2], two)
+        assertNull(News.section(page("""<ul><li><a href="${news}o/7">Uno</a></li></ul>""")))
+    }
+
     @Test fun pagesAreReadAsWindows1252() {
         assertEquals("Auxiliares – Escuela", byteArrayOf(0x96.toByte()).toString(SiteEncoding.charsetOf("text/html; charset=iso-8859-1")).let { "Auxiliares $it Escuela" })
         assertEquals(Charsets.UTF_8, SiteEncoding.charsetOf("application/json; charset=UTF-8"))

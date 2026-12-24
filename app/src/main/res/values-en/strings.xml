@@ -103,6 +103,7 @@
     <string name="page_downloading">Downloading…</string>
     <string name="page_downloaded">%1$s downloaded</string>
     <string name="page_details">Details</string>
+    <string name="page_all_news">See all news</string>
     <string name="page_open">Open</string>
     <string name="page_download_failed">Couldn\'t download the file</string>
     <string name="page_no_app">You have no app to open this</string>
