@@ -428,7 +428,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
                 }
                 if (row.isOpen) addNews(row)
                 for (group in row.groups) {
-                    val groupItem = addRow(subMenu, Menu.NONE, group.copy(icon = group.icon ?: SiteMenu.GROUP_ICON), title = nestedTitle(group)) { group.href?.let(::openSiteUrl) }
+                    val groupItem = addRow(subMenu, Menu.NONE, group, title = nestedTitle(group)) { group.href?.let(::openSiteUrl) }
                     addPlace(group, groupItem)
                     groupItem.actionView = badgeView(group)
                     if (row.isOpen || row.news.isEmpty()) addNews(group)
