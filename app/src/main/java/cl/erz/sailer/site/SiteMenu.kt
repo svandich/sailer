@@ -61,6 +61,9 @@ data class SiteMenu(
         const val KIND_LOGOUT = "logout"
         const val KIND_LINK = "link"
 
+        /** The user's role in a group. Courses come with the role's icon; for groups the site leaves it out. */
+        const val GROUP_ICON = "https://static.u-cursos.cl/images/cargos/integrante.svg"
+
         private val PERSON = Regex("^https://(?:www\\.)?u-cursos\\.cl/usuario/[^/]+/")
         private const val CACHE_FILE = "site_menu.json"
 

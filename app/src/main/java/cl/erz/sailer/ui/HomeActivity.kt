@@ -393,8 +393,8 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
             return to.add(group, id, Menu.NONE, title).apply { if (icon != 0) setIcon(icon) }
         }
 
-        fun addRow(to: Menu, group: Int, row: SiteMenu.Row, @androidx.annotation.DrawableRes fallbackIcon: Int = 0, action: () -> Unit): MenuItem =
-            add(to, group, rowTitle(row), fallbackIcon, action).also { item ->
+        fun addRow(to: Menu, group: Int, row: SiteMenu.Row, @androidx.annotation.DrawableRes fallbackIcon: Int = 0, title: CharSequence = rowTitle(row), action: () -> Unit): MenuItem =
+            add(to, group, title, fallbackIcon, action).also { item ->
                 if (row.icon != null) {
                     // Hold the icon's space so rows don't shift once it loads.
                     if (item.icon == null) item.icon = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
@@ -428,7 +428,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
                 }
                 if (row.isOpen) addNews(row)
                 for (group in row.groups) {
-                    val groupItem = add(subMenu, Menu.NONE, nestedTitle(group), 0) { group.href?.let(::openSiteUrl) }
+                    val groupItem = addRow(subMenu, Menu.NONE, group.copy(icon = group.icon ?: SiteMenu.GROUP_ICON), title = nestedTitle(group)) { group.href?.let(::openSiteUrl) }
                     addPlace(group, groupItem)
                     groupItem.actionView = badgeView(group)
                     if (row.isOpen || row.news.isEmpty()) addNews(group)
