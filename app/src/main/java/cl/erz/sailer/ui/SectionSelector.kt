@@ -44,9 +44,8 @@ class SectionSelector(
         binding.root.visibility = if (visible) View.VISIBLE else View.GONE
         if (place == null || !visible) return
         binding.section.text = selected?.label ?: place.title
-        val sub = listOf(place.title.takeIf { selected != null }, place.subtitle).filterNot { it.isNullOrEmpty() }.joinToString(" \u00b7 ")
-        binding.place.text = sub
-        binding.place.visibility = if (sub.isEmpty()) View.GONE else View.VISIBLE
+        binding.place.text = place.title
+        binding.place.visibility = if (selected == null || place.title.isEmpty()) View.GONE else View.VISIBLE
         binding.root.setOnClickListener { open(sections) }
     }
 

@@ -195,7 +195,7 @@ class CalendarActivity : SailerActivity(), TimeGridView.Listener, MonthGridView.
         // Events added to this very calendar name it as their source ("Dmitri Ramírez"): nothing to add.
         events = parsed.events.map { if (it.source != null && it.source == parsed.name) it.copy(source = null) else it }
         loaded = true
-        parsed.name?.takeIf { !isPersonal }?.let { supportActionBar?.subtitle = it }
+        parsed.name?.takeIf { !isPersonal }?.let { supportActionBar?.subtitle = it.replace(COURSE_CODE, "") }
     }
 
     private var changesSeen = SiteChanges.count
@@ -513,6 +513,8 @@ class CalendarActivity : SailerActivity(), TimeGridView.Listener, MonthGridView.
         private const val PREF_HIDDEN_KINDS = "calendar_hidden_kinds"
         private const val MENU_EXTRA_BASE = 1000
         private const val AGENDA_DAYS = 7L
+        // A course's calendar is called "FI2002-1 Electromagnetismo"; the top bar shows only the name.
+        private val COURSE_CODE = Regex("^[A-Z]+\\d\\w*-\\d+\\s+")
 
         // The site's own names for its views, as in its URLs.
         private const val MODE_SUMMARY = "resumen"

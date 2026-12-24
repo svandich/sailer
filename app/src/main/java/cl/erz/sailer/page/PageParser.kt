@@ -596,7 +596,6 @@ object PageParser {
         head?.select("ul, a.menu_curso")?.remove()
         return SitePlace(
             title = text(head).ifEmpty { doc.title().substringBefore(" :: ") },
-            subtitle = text(doc.selectFirst("#navigation-wrapper > .curso h2")),
             sections = doc.select("ul.modulos > li > a[href]").map {
                 SitePlace.Section(text(it), it.absUrl("href"), it.selectFirst("img")?.absUrl("src"), it.parent()?.hasClass("sel") == true)
             },

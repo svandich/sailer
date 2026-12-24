@@ -5,14 +5,13 @@ import org.json.JSONObject
 
 /**
  * Where a u-cursos.cl page is: the course, community, institution or person it
- * belongs to ([title], [subtitle]), the sections that place has (the site's
+ * belongs to ([title]), the sections that place has (the site's
  * `ul.modulos` dropdown) and its own actions (`#menu_curso`: favorite, set as
  * home). The site's versions of these are hidden; the toolbar shows them
  * instead (see [cl.erz.sailer.ui.SectionSelector]).
  */
 data class SitePlace(
     val title: String,
-    val subtitle: String,
     val sections: List<Section>,
     val actions: List<Action>,
 ) {
@@ -37,7 +36,6 @@ data class SitePlace(
             }
             SitePlace(
                 title = o.getString("title"),
-                subtitle = o.optString("subtitle"),
                 sections = withHistory(sections, historyLabel),
                 actions = o.getJSONArray("actions").objects().map { Action(it.getString("label"), it.getString("url")) },
             )
@@ -75,7 +73,6 @@ data class SitePlace(
                 }
                 sailerBridge.postMessage(JSON.stringify({ place: {
                     title: title || document.title.split(' :: ')[0],
-                    subtitle: text(document.querySelector('#navigation-wrapper > .curso h2')),
                     sections: [].map.call(document.querySelectorAll('ul.modulos > li > a'), function(a) {
                         var img = a.querySelector('img');
                         return { label: text(a), url: a.href, icon: img ? img.src : '', sel: a.parentNode.classList.contains('sel') };
