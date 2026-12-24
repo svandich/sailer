@@ -60,6 +60,7 @@ object PageParser {
                 if (long.isNotEmpty() && e.closest("table.detalle, table.form") != null) e.remove() else long.forEach { it.remove() }
             }
             for (e in body.select("em.ok:has(.tooltip)")) e.replaceWith(Element("div").addClass("pill").addClass("ok").text("✓ " + text(e)))
+            body.select("td[rowspan]:has(.viz)").addClass(CHART)
             body.select("script, style, noscript, .viz, .oauth, .sidebar, .mce, object, .lista, .numeracion, .espera").remove()
             // An embedded video becomes a link to it.
             for (e in body.select("iframe[src]")) {
@@ -166,10 +167,17 @@ object PageParser {
                 e.tagName() == "table" -> table(e)
                 e.tagName() == "ul" || e.tagName() == "ol" -> list(e)
                 e.tagName() == "a" -> if (e.hasClass("filtrar")) return else walk(e)
-                HEADINGS.matches(e.tagName()) || e.`is`("p.resultado") -> blocks += Block.Heading(text(e))
+                HEADINGS.matches(e.tagName()) || e.`is`("p.resultado") -> blocks += Block.Heading(heading(e))
                 e.`is`("p, .info, .warn, .wrong, .ok, .box, pre, blockquote") -> notice(e)
                 else -> walk(e)
             }
+        }
+
+        // "Detalle <em>8</em>": how many follow.
+        private fun heading(e: Element): String {
+            val count = e.selectFirst("> em")?.takeIf { em -> text(em).let { it.isNotEmpty() && it.all(Char::isDigit) } } ?: return text(e)
+            val copy = e.clone().apply { select("> em").remove() }
+            return "${text(copy)} (${text(count)})".trim()
         }
 
         private fun notice(e: Element) {
@@ -204,7 +212,28 @@ object PageParser {
 
         private fun table(table: Element) {
             val isDetails = table.hasClass("detalle") || table.hasClass("form") || table.selectFirst("> tbody > tr > th") != null
-            if (isDetails) details(table) else rows(table)
+            shares(table)?.let { blocks += it } ?: if (isDetails) details(table) else rows(table)
+        }
+
+        /** A table with a pie chart of its first rows, in a cell as tall as all of them. */
+        private fun shares(table: Element): Block.Shares? {
+            val rows = table.select("> tbody > tr")
+            val chart = rows.firstOrNull()?.select("> td[rowspan]")?.lastOrNull()?.takeIf { it.hasClass(CHART) } ?: return null
+            val count = chart.attr("rowspan").toIntOrNull() ?: return null
+            val shares = rows.take(count).map { row ->
+                val value = row.selectFirst("> td")
+                val number = text(value?.selectFirst("h1"))
+                Share(text(row.selectFirst("> th")), number.replace(',', '.').toFloatOrNull() ?: return null, number, tone(row.selectFirst("> th")))
+            }
+            val (foot, totals) = rows.drop(count).partition { it.hasClass("foot") }
+            val main = foot.singleOrNull() ?: return null
+            return Block.Shares(
+                label = text(main.selectFirst("> th")),
+                value = text(main.selectFirst("> td h1")),
+                shares = shares,
+                totals = totals.map { Cell(text(it.selectFirst("> th")), text(it.selectFirst("> td"))) },
+                notes = main.select("> td h2").map { text(it).replace("( ", "(").replace(" )", ")") },
+            )
         }
 
         private fun details(table: Element) {
@@ -311,7 +340,8 @@ object PageParser {
                 val cellTone = tone(cell).takeIf { it != Tone.NONE } ?: head?.selectFirst("span[class]")?.let(::tone) ?: Tone.NONE
                 val whole = listOf(headText, text(cell.selectFirst("h2"))).filter { it.isNotEmpty() }
                 if (whole.isEmpty()) continue
-                if (head?.hasClass("strong") == true) value = Cell(label, headText, cellTone)
+                // Attendance: how each class went is all its row has to say.
+                if (head?.hasClass("strong") == true || (module == ATTENDANCE && cellTone != Tone.NONE)) value = Cell(label, headText, cellTone)
                 else others += Cell(label, whole.joinToString(" · "), cellTone)
             }
             // "Cerrar Sesión": an action of the row, in a column of its own.
@@ -736,6 +766,9 @@ object PageParser {
     // A forum message's own page (`foro/o/<id>` redirects here).
     private val READERS = Regex("function lecturas\\(.*?quickAjax\\(\\s*'([^']+)'\\s*\\+", RegexOption.DOT_MATCHES_ALL)
     private val READERS_OF = Regex("lecturas\\(\\s*(\\d+)")
+    // Marks where a chart was once its scripts are gone.
+    private const val CHART = "sailer-chart"
+    private const val ATTENDANCE = "asistencias2"
     private val ROLE_CLASS = Regex("^cargo-([a-z0-9_]+)$")
     private val OPEN_THREAD = Regex("[?&]id_mensaje=(\\d+)")
     private val POSTERS = Regex("appendAfiches\\(\\s*(\\[.*?\\])\\s*\\);", RegexOption.DOT_MATCHES_ALL)

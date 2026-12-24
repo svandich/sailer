@@ -59,6 +59,9 @@ data class Pill(val text: String, val tone: Tone = Tone.NONE, val people: String
 /** A table column's value in a row. */
 data class Cell(val label: String, val text: String, val tone: Tone = Tone.NONE)
 
+/** A part of [Block.Shares]. */
+data class Share(val label: String, val amount: Float, val text: String, val tone: Tone)
+
 data class Star(val isOn: Boolean, val url: String)
 
 sealed interface Block {
@@ -123,6 +126,9 @@ sealed interface Block {
 
     /** A poll option's share of the votes. */
     data class Bar(val label: String, val value: String, val percent: Float, val tone: Tone) : Block
+
+    /** How a whole splits up, with its main figure: the attendance to a course. */
+    data class Shares(val label: String, val value: String, val shares: List<Share>, val totals: List<Cell>, val notes: List<String>) : Block
 
     data class Photos(val photos: List<Photo>) : Block
 

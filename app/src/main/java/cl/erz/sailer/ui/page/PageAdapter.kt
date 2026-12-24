@@ -69,6 +69,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private var isLoadingMore = false
     private var clampPosts = true
     private val expanded = mutableSetOf<Block>()
+    // Charts that have already made their entrance.
+    private val animated = mutableSetOf<Block>()
     // Which openings the blocks on screen already know about.
     private var openingsSeen = Openings.count
     private var openingsShown = Openings.count
@@ -150,6 +152,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Profile -> TYPE_PROFILE
         is Block.Preview -> TYPE_PREVIEW
         is Block.Bar -> TYPE_BAR
+        is Block.Shares -> TYPE_SHARES
         is Block.Photos -> TYPE_PHOTOS
         is Block.Switches -> TYPE_SWITCHES
         is Block.Filter -> TYPE_FILTER
@@ -163,6 +166,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         val view = when (viewType) {
             TYPE_ITEM -> inflater.inflate(R.layout.item_page_row, parent, false)
             TYPE_POST -> inflater.inflate(R.layout.item_page_post, parent, false)
+            TYPE_SHARES -> inflater.inflate(R.layout.item_page_shares, parent, false)
             TYPE_PROFILE -> inflater.inflate(R.layout.item_page_profile, parent, false)
             TYPE_PREVIEW -> FrameLayout(context).apply {
                 setPadding(dp(16), dp(8), dp(16), dp(8))
@@ -237,6 +241,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
                 openPreview(it.context, block)
             }
             is Block.Bar -> bindBar(view as LinearLayout, block)
+            is Block.Shares -> bindShares(view, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
             is Block.Filter -> bindFilter(view as FrameLayout, block)
@@ -285,6 +290,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindLinks(view.findViewById(R.id.links), item.links)
         view.findViewById<TextView>(R.id.value).apply {
             show(item.value?.text.orEmpty())
+            // A figure stands out; a word ("Asistida") doesn't need to.
+            textSize = if (item.value?.text?.any(Char::isDigit) == false) 14f else 22f
             setTextColor(toneColor(item.value?.tone ?: Tone.NONE, palette.onSurface))
             contentDescription = item.value?.let { "${it.label} ${it.text}" }
         }
@@ -561,6 +568,47 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(8)).apply { topMargin = view.dp(6) })
     }
 
+    private fun bindShares(view: View, block: Block.Shares) {
+        view.findViewById<TextView>(R.id.value).text = block.value
+        view.findViewById<TextView>(R.id.label).text = block.label
+        view.findViewById<View>(R.id.chart).contentDescription = "${block.label}: ${block.value}"
+        view.findViewById<TextView>(R.id.notes).show(block.notes.joinToString("\n"))
+        view.findViewById<RingView>(R.id.ring).show(
+            block.shares.map { RingView.Part(it.amount, chartColor(view.context, it.tone)) },
+            emptyColor = palette.divider, animate = animated.add(block),
+        )
+        val legend = view.findViewById<LinearLayout>(R.id.legend)
+        legend.removeAllViews()
+        fun row(dot: Int?, label: String, value: String, isMuted: Boolean, isTotal: Boolean = false) {
+            val color = if (isMuted) palette.onSurfaceMuted else palette.onSurface
+            legend.addView(LinearLayout(view.context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(4), 0, dp(4))
+                if (dot != null) addView(View(context).apply { background = rounded(dot, 5f) }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(10) })
+                addView(TextView(context).apply { text = label; textSize = 14f; setTextColor(color) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(TextView(context).apply {
+                    text = value
+                    textSize = 14f
+                    typeface = if (isMuted) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+                    setTextColor(color)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            })
+            if (isTotal) legend.addView(View(view.context).apply { setBackgroundColor(palette.divider) }, legend.childCount - 1,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(1)).apply { topMargin = view.dp(4); bottomMargin = view.dp(4) })
+        }
+        for (share in block.shares) row(chartColor(view.context, share.tone), share.label, share.text, isMuted = share.amount == 0f)
+        block.totals.forEachIndexed { i, total -> row(null, total.label, total.text, isMuted = false, isTotal = i == 0) }
+    }
+
+    /** Not [toneColor]: the colours for text are too alike as areas, more so for whoever can't tell red from green. */
+    private fun chartColor(context: Context, tone: Tone): Int = context.getColor(when (tone) {
+        Tone.NONE -> R.color.chartNone
+        Tone.OK -> R.color.chartOk
+        Tone.WARN -> R.color.chartWarn
+        Tone.WRONG -> R.color.chartWrong
+        Tone.INFO -> R.color.chartInfo
+    })
+
     private fun bindPhotos(view: LinearLayout, block: Block.Photos) {
         view.removeAllViews()
         val columns = 3
@@ -672,6 +720,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_FORM = 12
         const val TYPE_PROFILE = 13
         const val TYPE_PREVIEW = 14
+        const val TYPE_SHARES = 15
         const val PHOTO_PX = 600
         const val DOT_DP = 8
     }

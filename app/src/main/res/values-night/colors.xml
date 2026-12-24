@@ -52,4 +52,11 @@
     <color name="ucursos_surface">@color/classic_surface</color>
     <color name="ucursos_onAccent">#000000</color>
     <color name="ucursos_accentText">#70AEFF</color>
+
+    <!-- Charts, in every theme: picked so that no two look alike, also to the colour blind. -->
+    <color name="chartNone">#8A8A8A</color>
+    <color name="chartOk">#2BB673</color>
+    <color name="chartWarn">#C98500</color>
+    <color name="chartWrong">#D03B3B</color>
+    <color name="chartInfo">#3987E5</color>
 </resources>

@@ -209,6 +209,26 @@ class PageParserTest {
         assertEquals(Pill("👁 74"), pill(mail))
     }
 
+    @Test fun attendanceIsAChart() {
+        val p = page("""<table class="form"><tbody>
+            <tr><th class="">Sin Información</th><td><span class=""><h1>0</h1></span></td><td width="50%" rowspan="3"><div class="viz viz-google chart"></div><script>templatelib.chart()</script></td></tr>
+            <tr><th class="ok">Asistida</th><td><span class="ok"><h1>6</h1><h2>75%</h2></span></td></tr>
+            <tr><th class="wrong">Inasistencia</th><td><span class="wrong"><h1>2</h1><h2>25%</h2></span></td></tr>
+            <tr><th>Total Clases</th><td colspan="2">8</td></tr>
+            <tr class="foot"><th>Asistencia</th><td colspan="2"><h1>75%</h1><h2>( Asistidas ) / ( Todas )</h2></td></tr></tbody></table>
+            <h1>Detalle <em>8</em></h1><table><thead><tr><th class="number">Nº</th><th class="tipo group">Tipo</th><th class="string">Título</th><th class="number">Estado</th></tr></thead>
+            <tbody><tr><td>1</td><td></td><td><h1>Lab</h1><h2>11 Nov</h2></td><td class="wrong"><h1>Inasistencia</h1></td></tr></tbody></table>""", "asistencias2/historial", "asistencias2")
+        assertEquals(Block.Shares(
+            "Asistencia", "75%",
+            listOf(Share("Sin Información", 0f, "0", Tone.NONE), Share("Asistida", 6f, "6", Tone.OK), Share("Inasistencia", 2f, "2", Tone.WRONG)),
+            listOf(Cell("Total Clases", "8")), listOf("(Asistidas) / (Todas)"),
+        ), p.blocks[0])
+        assertEquals(Block.Heading("Detalle (8)"), p.blocks[1])
+        val item = p.blocks[2] as Block.Item
+        assertEquals("Lab" to "11 Nov", item.title to item.subtitle)
+        assertEquals(Cell("Estado", "Inasistencia", Tone.WRONG), item.value)
+    }
+
     @Test fun pdfsHaveAPreview() {
         fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
             <object type="application/pdf" data="$data"></object></div></div>
