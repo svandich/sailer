@@ -64,6 +64,7 @@
     <string name="calendar_mode_summary">Summary</string>
     <string name="calendar_mode_agenda">Agenda</string>
     <string name="calendar_mode_day">Day</string>
+    <string name="calendar_mode_three_days">3 Days</string>
     <string name="calendar_mode_week">Week</string>
     <string name="calendar_mode_month">Month</string>
     <string name="calendar_previous">Previous</string>

@@ -136,7 +136,7 @@ class CalendarRepository(private val context: Context, private val base: String)
         private const val DISK_DIR = "calendar"
         private const val TIMEOUT_MS = 15_000
 
-        val MODES = listOf("resumen", "agenda", "dia", "semana", "mes")
+        val MODES = listOf("resumen", "agenda", "dia", "tres_dias", "semana", "mes")
 
         // Month page (mes): each day cell is `<a href="dia?fecha=..." class="dia">..</a><ul>..</ul>`,
         // holidays being `<li class="amost warn">name</li>` (sic) in that list.

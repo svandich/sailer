@@ -45,10 +45,10 @@ import java.util.Locale
 
 /**
  * A native version of u-cursos.cl's calendar module: a person's Horario
- * (`/usuario/<id>/horario/`) or a course's Calendario (`<course>/calendario/`),
- * which MainActivity opens here instead of in its WebView. Same five views as
- * the site - Resumen, Agenda, Día, Semana, Mes - and the same type filters,
- * but sized to the phone: the site's week table is wider than the screen.
+ * (`/usuario/<id>/horario/`), a course's Calendario (`<course>/calendario/`) or
+ * an institution's (`<institution>/calendario_institucion/`), which MainActivity
+ * opens here instead of in its WebView. Same six views as the site - Resumen,
+ * Agenda, Día, 3 Días, Semana, Mes - and the same type filters, but sized to the phone: the site's week table is wider than the screen.
  *
  * Everything comes from [CalendarRepository] (the site's own iCal export, plus
  * its month page for holidays); pages it has no native version of (Agregar
@@ -140,7 +140,8 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
     private fun setUpTabs() {
         val labels = mapOf(
             MODE_SUMMARY to R.string.calendar_mode_summary, MODE_AGENDA to R.string.calendar_mode_agenda,
-            MODE_DAY to R.string.calendar_mode_day, MODE_WEEK to R.string.calendar_mode_week, MODE_MONTH to R.string.calendar_mode_month,
+            MODE_DAY to R.string.calendar_mode_day, MODE_THREE_DAYS to R.string.calendar_mode_three_days,
+            MODE_WEEK to R.string.calendar_mode_week, MODE_MONTH to R.string.calendar_mode_month,
         )
         for (m in MODES) binding.tabs.addTab(binding.tabs.newTab().setText(labels.getValue(m)).setTag(m), m == mode)
         binding.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
@@ -163,6 +164,7 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
     private fun move(direction: Int) {
         date = when (mode) {
             MODE_DAY -> date.plusDays(direction.toLong())
+            MODE_THREE_DAYS -> date.plusDays(3L * direction)
             MODE_MONTH -> date.plusMonths(direction.toLong())
             else -> date.plusWeeks(direction.toLong())
         }
@@ -268,13 +270,17 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
             return
         }
         binding.errorBox.visibility = View.GONE
-        binding.gridScroll.visibility = if (mode == MODE_WEEK || mode == MODE_DAY) View.VISIBLE else View.GONE
+        binding.gridScroll.visibility = if (mode in GRID_MODES) View.VISIBLE else View.GONE
         binding.monthGrid.visibility = if (mode == MODE_MONTH) View.VISIBLE else View.GONE
         binding.list.visibility = if (mode == MODE_AGENDA || mode == MODE_SUMMARY) View.VISIBLE else View.GONE
 
         when (mode) {
-            MODE_WEEK, MODE_DAY -> {
-                val days = if (mode == MODE_DAY) listOf(date) else weekOf(date).let { monday -> (0L..6L).map { monday.plusDays(it) } }
+            in GRID_MODES -> {
+                val days = when (mode) {
+                    MODE_DAY -> listOf(date)
+                    MODE_THREE_DAYS -> (0L..2L).map { date.plusDays(it) }
+                    else -> weekOf(date).let { monday -> (0L..6L).map { monday.plusDays(it) } }
+                }
                 ensurePages(days.map(YearMonth::from).toSet())
                 binding.timeGrid.setData(days, visibleEvents, colors, isPersonal, today, locale)
             }
@@ -395,6 +401,7 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
                 getString(R.string.calendar_week_title, monday.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR),
                     "${monday.format(short)} – ${sunday.format(short)}".trimDots()) + if (thisYear) "" else " ${date.year}"
             }
+            MODE_THREE_DAYS -> "${date.format(short)} – ${date.plusDays(2).format(short)}".trimDots() + if (thisYear) "" else " ${date.year}"
             MODE_AGENDA -> "${date.format(short)} – ${date.plusDays(AGENDA_DAYS - 1).format(short)}".trimDots() + if (thisYear) "" else " ${date.year}"
             else -> DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(date).replaceFirstChar { it.titlecase(locale) }
         }
@@ -502,20 +509,23 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
         private const val MODE_SUMMARY = "resumen"
         private const val MODE_AGENDA = "agenda"
         private const val MODE_DAY = "dia"
+        private const val MODE_THREE_DAYS = "tres_dias"
         private const val MODE_WEEK = "semana"
         private const val MODE_MONTH = "mes"
         private val MODES = CalendarRepository.MODES
+        private val GRID_MODES = setOf(MODE_DAY, MODE_THREE_DAYS, MODE_WEEK)
 
-        // `/usuario/<id>/horario/[view]` or `<anything>/calendario/[view]`; not
+        // `/usuario/<id>/horario/[view]`, `<course>/calendario/[view]` or
+        // `<institution>/calendario_institucion/[view]`; not
         // an event's own page (`calendario/o/<id>`) or the other tabs.
-        private val CALENDAR_PATH = Regex("^(/usuario/[^/]+/horario/|/.+/calendario/)(resumen|agenda|dia|semana|mes)?/?$")
+        private val CALENDAR_PATH = Regex("^(/usuario/[^/]+/horario/|/.+/calendario(?:_institucion)?/)(resumen|agenda|dia|tres_dias|semana|mes)?/?$")
 
         private class Target(val base: String, val isPersonal: Boolean, val mode: String?, val date: LocalDate?)
 
         private fun parse(url: String): Target? {
             val uri = Uri.parse(url)
             if (uri.scheme != "https" || uri.host?.endsWith("u-cursos.cl") != true) return null
-            val path = uri.path.orEmpty().let { if (it.endsWith("/horario") || it.endsWith("/calendario")) "$it/" else it }
+            val path = uri.path.orEmpty().let { if (it.endsWith("/horario") || it.endsWith("/calendario") || it.endsWith("/calendario_institucion")) "$it/" else it }
             val match = CALENDAR_PATH.find(path) ?: return null
             val base = "https://${uri.host}${match.groupValues[1]}"
             val date = runCatching { uri.getQueryParameter("fecha")?.let(LocalDate::parse) }.getOrNull()
