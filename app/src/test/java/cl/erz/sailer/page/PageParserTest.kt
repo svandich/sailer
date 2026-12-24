@@ -49,6 +49,23 @@ class PageParserTest {
         assertEquals(sections, SitePlace.withHistory(sections, "Historial"))
     }
 
+    @Test fun gradesInTheHistoryLeadToTheirRow() {
+        fun row(service: String, title: String) = """<li class="objetoflex"><div class="cargo"><img src="https://static.u-cursos.cl/images/servicios/${service}_v1.svg" class="icono"></div>
+            <div><h1>$title <em>${time("9 Dic", "9 de Diciembre")}</em></h1><h2><a class="usuario" href="/usuario/a/">Ana</a></h2></div></li>"""
+        val rows = page("<ul>${row("notas", "C1+C2 (50%)")}${row("notas", "Nota Final")}${row("foro", "Hola")}</ul>", "historial/", "historial").blocks.map { it as Block.Item }
+        assertNull(rows[2].url)
+        assertTrue(SiteRoutes.isNative(rows[0].url!!))
+        assertTrue(rows[0].url!!.startsWith("${course}notas/#"))
+
+        fun grade(id: Int, title: String) = """<tr><td><h1>$title <a class="opcion stats" href="?id_evaluacion=$id&escala=0"><span class="tooltip">Estadísticas</span></a></h1></td><td><h1 class="strong">5.0</h1></td></tr>"""
+        val head = "<table><thead><tr><th>Evaluación</th><th>Prom.</th></tr></thead><tbody>"
+        val grades = page("$head${grade(1, "C1+C2 (50%)")}${grade(2, "Nota final")}${grade(3, "Nota Final")}</tbody></table>", "notas/alumno", "notas")
+        assertEquals("${course}notas/alumno?id_evaluacion=1&escala=0", Grades.statistics(Grades.find(rows[0].url!!, grades)!!)?.url)
+        assertEquals("${course}notas/alumno?id_evaluacion=3&escala=0", Grades.statistics(Grades.find(rows[1].url!!, grades)!!)?.url)
+        assertNull(Grades.find(rows[1].url!!, page("$head${grade(1, "Examen")}</tbody></table>", "notas/alumno", "notas")))
+        assertNull(Grades.find("${course}notas/", grades))
+    }
+
     @Test fun materialRow() {
         val p = page(
             """<form action="bajar" id="form"><table><thead><tr><th class="nodownload"><input type="checkbox"></th><th>Nº</th><th class="responsive-main">Título</th><th>Por</th></tr></thead>

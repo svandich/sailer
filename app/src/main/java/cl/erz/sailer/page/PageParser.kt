@@ -523,7 +523,9 @@ object PageParser {
             val by = item.person?.name
             val subtitle = if (by == null) item.subtitle else item.subtitle.removePrefix("Por ").removePrefix(by).trim().removePrefix("en ")
             val where = e.selectFirst("h2 a[href]:not(.usuario)")
-            return item.copy(subtitle = subtitle, links = item.links + listOfNotNull(where?.let { Link(text(it), it.absUrl("href")) }))
+            val isGrade = module == "historial" && "/servicios/notas_" in item.icon.orEmpty()
+            val url = item.url ?: if (isGrade) Grades.address(url, item.title) else null
+            return item.copy(url = url, subtitle = subtitle, links = item.links + listOfNotNull(where?.let { Link(text(it), it.absUrl("href")) }))
         }
 
         private fun result(e: Element) {

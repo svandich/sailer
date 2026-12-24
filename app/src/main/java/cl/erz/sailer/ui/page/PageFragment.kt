@@ -30,6 +30,7 @@ import cl.erz.sailer.databinding.FragmentPageBinding
 import cl.erz.sailer.page.Archive
 import cl.erz.sailer.page.Block
 import cl.erz.sailer.page.FormState
+import cl.erz.sailer.page.Grades
 import cl.erz.sailer.page.Link
 import cl.erz.sailer.page.PageParser
 import cl.erz.sailer.page.SiteChanges
@@ -214,7 +215,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 val old = if (isSame) spot() else null
                 val target = old ?: restored?.takeIf { it.first == url }?.second
                 pagesLoaded = 1
-                val complete = withNews(parsed).let { if (target != null) upTo(target, it) else it }
+                val complete = withNews(onlyGrade(url, parsed)).let { if (target != null) upTo(target, it) else it }
                 // Where it is by now, if it went on being read while loading.
                 val spot = (if (isSame) spot() else null)?.takeIf { now -> complete.blocks.any { key(it) == now.key } } ?: target
                 restored = null
@@ -256,6 +257,22 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
             else -> listOf(Block.Heading(resources.getQuantityString(R.plurals.archive_contents, files.size, files.size))) + files
         }
         submit()
+    }
+
+    /** If [url] is about one of the grades in [page]: that one, and how the class did. */
+    private suspend fun onlyGrade(url: String, page: SitePage): SitePage {
+        val grade = Grades.find(url, page) ?: return page
+        val link = Grades.statistics(grade) ?: return page.copy(tabs = emptyList(), blocks = listOf(grade))
+        val statistics = try {
+            val loaded = client.page(link.url)
+            withContext(Dispatchers.Default) { PageParser.parse(loaded.html, loaded.url) }.blocks
+        } catch (e: SiteClient.NotLoggedInException) {
+            throw e
+        } catch (e: IOException) {
+            // Its link stays, to try again.
+            return page.copy(tabs = emptyList(), blocks = listOf(grade))
+        }
+        return page.copy(tabs = emptyList(), blocks = listOf(grade.copy(links = grade.links - link), Block.Heading(link.label)) + statistics)
     }
 
     /** An institution's front page with its news in full, if they come in time. */
