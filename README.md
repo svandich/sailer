@@ -46,11 +46,14 @@ Requires Android 7.0 or newer.
 
 - **F-Droid (recommended, updates automatically):** in F-Droid, go to
   Settings → Repositories, tap **+** and add
-  `https://sailer.erz.cl/fdroid/repo`.
+  `https://sailer.erz.cl/fdroid/repo`. Its fingerprint is
+  `507CBFB86580379E43BD37A900DD8AEA3006A21D3DBF0EA1E9C34972E5828ED0`.
 - **APK:** download the latest release from
   [sailer.erz.cl/apk](https://sailer.erz.cl/apk/) or the
   [releases page](https://github.com/svandich/sailer/releases). You'll need
   to allow installing unknown apps, and update by hand.
+
+Coming from 1.0.1? Uninstall it first: the app's signature changed.
 
 ## Privacy
 
