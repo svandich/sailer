@@ -116,6 +116,7 @@
     <string name="page_reply">Responder</string>
     <string name="page_star_add">Agregar a Estrellas</string>
     <string name="page_star_remove">Quitar de Estrellas</string>
+    <string name="page_unread">Sin leer: %1$s</string>
     <string name="page_photo">Foto</string>
     <string name="page_photo_of">Foto de %1$s</string>
     <string name="page_filter">Buscar en la lista</string>

@@ -3,6 +3,7 @@ package cl.erz.sailer.ui.page
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -62,6 +63,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private var isLoadingMore = false
     private var clampPosts = true
     private val expanded = mutableSetOf<Block>()
+    private val opened = mutableSetOf<String>()
     // The state of stars and switches changed here since the page was loaded.
     private val stars = mutableMapOf<String, Star>()
     private val switches = mutableMapOf<String, Boolean>()
@@ -89,6 +91,24 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         stars.clear()
         switches.clear()
         expanded.clear()
+        opened.clear()
+    }
+
+    /** What's unread stops being so once opened, before the site is asked again. */
+    private fun open(block: Block, url: String) {
+        listener.onUrl(url)
+        if (opened.add(url)) blocks.indexOf(block).takeIf { it >= 0 }?.let(::notifyItemChanged)
+    }
+
+    /** Marks [view] with a dot beside its picture, or beside its title without one. */
+    private fun bindUnread(view: View, title: TextView, isUnread: Boolean, hasPicture: Boolean) {
+        view.foreground = if (!isUnread) null else LayerDrawable(arrayOf(rounded(palette.accent, DOT_DP / 2f))).apply {
+            setLayerGravity(0, Gravity.TOP or Gravity.START)
+            setLayerSize(0, view.dp(DOT_DP), view.dp(DOT_DP))
+            setLayerInsetTop(0, view.paddingTop + view.dp(if (hasPicture) 16 else 7))
+            setLayerInsetStart(0, view.paddingStart - view.dp(DOT_DP + 4))
+        }
+        title.contentDescription = if (isUnread) view.context.getString(R.string.page_unread, title.text) else null
     }
 
     override fun getItemCount() = blocks.size + if (isLoadingMore) 1 else 0
@@ -189,9 +209,10 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     // --- Rows ---
 
     private fun bindItem(view: View, item: Block.Item, holder: Holder) {
+        val isUnread = item.isUnread && item.url !in opened
         view.findViewById<TextView>(R.id.title).apply {
             text = item.title
-            typeface = if (item.isUnread) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = if (isUnread) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
         val isPerson = item.person != null && item.person.name == item.title
         view.findViewById<TextView>(R.id.byline).show(listOfNotNull(item.person?.name?.takeUnless { isPerson }, item.date.ifEmpty { null }).joinToString(" · "))
@@ -209,6 +230,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindRole(view, item.person?.role.takeIf { item.icon == null && avatar != null })
         view.findViewById<View>(R.id.avatar).visibility = icon.visibility
         icon.openPhoto(item.person.takeIf { item.icon == null })
+        bindUnread(view, view.findViewById(R.id.title), isUnread, hasPicture = icon.visibility == View.VISIBLE)
 
         bindPills(view.findViewById(R.id.pills), item.pills, item.cells.map { cell ->
             Pill(listOf(cell.label, cell.text).filter { it.isNotEmpty() }.joinToString(": "), cell.tone)
@@ -231,7 +253,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
 
         val action: (() -> Unit)? = when {
-            item.url != null -> ({ listener.onUrl(item.url) })
+            item.url != null -> ({ open(item, item.url) })
             item.download != null -> ({ listener.onDownload(item.download) })
             item.detail.isNotEmpty() -> ({
                 if (!expanded.add(item)) expanded.remove(item)
@@ -269,9 +291,11 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindPills(view.findViewById(R.id.pills), post.pills, emptyList())
         bindLinks(view.findViewById(R.id.links), post.links, onReply = { listener.onReply(post) }.takeIf { post.canReply })
         bindStar(view.findViewById(R.id.star), post.star)
-        view.setOnClickListener { post.url?.let(listener::onUrl) }
+        view.setOnClickListener { post.url?.let { open(post, it) } }
         view.isClickable = isPreview
-        view.setBackgroundColor(if (post.isUnread) palette.withAlpha(palette.accent, 0.08f) else android.graphics.Color.TRANSPARENT)
+        val isUnread = post.isUnread && (post.url == null || post.url !in opened)
+        bindUnread(view, view.findViewById(if (post.title.isEmpty()) R.id.name else R.id.title), isUnread, hasPicture = post.title.isEmpty() && person?.avatar != null)
+        view.setBackgroundColor(if (isUnread) palette.withAlpha(palette.accent, 0.08f) else android.graphics.Color.TRANSPARENT)
     }
 
     /** The photo opens itself; the profile is the name's. */
@@ -554,5 +578,6 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_FORM = 12
         const val TYPE_PROFILE = 13
         const val PHOTO_PX = 600
+        const val DOT_DP = 8
     }
 }
