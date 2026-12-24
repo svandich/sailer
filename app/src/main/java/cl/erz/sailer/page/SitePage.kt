@@ -62,6 +62,9 @@ data class Cell(val label: String, val text: String, val tone: Tone = Tone.NONE)
 /** A part of [Block.Shares]. */
 data class Share(val label: String, val amount: Float, val text: String, val tone: Tone)
 
+/** A part of [Block.Item.parts], in the site's [color] if its [tone] doesn't say which. */
+data class Part(val label: String, val amount: Float, val tone: Tone = Tone.NONE, val color: Int? = null)
+
 data class Star(val isOn: Boolean, val url: String)
 
 sealed interface Block {
@@ -81,6 +84,8 @@ sealed interface Block {
         /** The row's main figure (a grade's average, a count), shown large at its end. */
         val value: Cell? = null,
         val cells: List<Cell> = emptyList(),
+        /** How a whole splits up, drawn as one bar: a class's attendance, the answers to a question. */
+        val parts: List<Part> = emptyList(),
         /** More about it, shown when tapped if it has no page of its own. */
         val detail: String = "",
         val download: String? = null,
@@ -134,6 +139,22 @@ sealed interface Block {
     /** How a whole splits up, with its main figure: the attendance to a course. */
     data class Shares(val label: String, val value: String, val shares: List<Share>, val totals: List<Cell>, val notes: List<String>) : Block
 
+    /** [charts] are the same thing seen in different ways, one at a time: by day, by week. */
+    data class Charts(val charts: List<Chart>) : Block
+
+    /** A question of a finished test, with what was answered. */
+    data class Question(
+        /** "#3"; empty for the instructions between questions. */
+        val number: String,
+        val html: String,
+        val options: List<Answer>,
+        /** What was written, if there was nothing to choose from; for instructions, the rest of them. */
+        val answer: String,
+        val points: String,
+        val tone: Tone,
+        val comments: String,
+    ) : Block
+
     data class Photos(val photos: List<Photo>) : Block
 
     /** Settings the site saves as soon as they're tapped. */
@@ -147,6 +168,14 @@ sealed interface Block {
 
     data class Form(val form: SiteForm) : Block
 }
+
+/** Points along [names], as bars, or as a web with a line per series ([isRadar]). */
+data class Chart(val label: String, val names: List<String>, val series: List<Series>, val isRadar: Boolean = false, val max: Float = 0f)
+
+data class Series(val name: String, val values: List<Float>, val tone: Tone = Tone.NONE)
+
+/** An option of a [Block.Question]; [points] is what it was worth. */
+data class Answer(val text: String, val points: String, val isChosen: Boolean)
 
 data class Photo(val thumbnail: String, val full: String, val caption: String, val url: String?)
 

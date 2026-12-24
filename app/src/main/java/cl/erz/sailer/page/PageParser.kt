@@ -37,11 +37,13 @@ object PageParser {
         private var next: String? = null
         private var replyForm: SiteForm? = null
         private var conversation: List<Block.Post>? = null
+        private val charts = ChartReader.extract(body)
 
         fun read(): SitePage {
             val posters = POSTERS.findAll(body.html()).toList().lastOrNull()?.groupValues?.get(1)
             val pdf = body.selectFirst("object[type=application/pdf][data]")?.absUrl("data").orEmpty()
             val contents = Archive.address(body.html(), url)
+            body.selectFirst("main.revisar")?.let { return review(it) }
             clean()
             posters?.let(::readPosters)
             walk(body)
@@ -51,6 +53,36 @@ object PageParser {
         }
 
         fun people(): List<Person> = body.select("li").mapNotNull(::person)
+
+        /** A finished test's answers, a page of questions per tab. It's an application of its own, without the site's markup. */
+        private fun review(main: Element): SitePage {
+            val pages = main.select("nav button[name=to]").map { button ->
+                val page = button.attr("value")
+                Tab(text(button.selectFirst(".mdc-tab__icon-text")).ifEmpty { page }, url.substringBefore('?') + "?id=${text(main, "id")}&pag=$page", button.hasClass("mdc-tab--active"))
+            }
+            val questions = main.select(".preg-wrap").map { e ->
+                val points = e.selectFirst(".revisar")
+                val comments = e.selectFirst(".comentarios")?.clone()?.apply { select("em").first()?.remove() }
+                Block.Question(
+                    number = text(e.selectFirst(".posicion h1")).replace(" ", ""),
+                    html = e.selectFirst(".pregunta-pregunta")?.let(::richHtml).orEmpty(),
+                    options = e.select(".mdc-form-field").map { option ->
+                        val label = option.selectFirst("label")
+                        val worth = text(label?.selectFirst("em"))
+                        label?.select("em")?.remove()
+                        Answer(text(label), worth, option.selectFirst("input[checked]") != null)
+                    },
+                    answer = e.selectFirst(".mdc-card__subtitle")?.let(::richHtml).orEmpty(),
+                    points = text(points),
+                    tone = if (points == null || text(points).isEmpty()) Tone.NONE else if (points.hasClass("conpuntos")) Tone.OK else Tone.WRONG,
+                    comments = comments?.takeIf { text(it).isNotEmpty() }?.let(::richHtml).orEmpty(),
+                )
+            }
+            val title = text(body.selectFirst(".mdc-toolbar__title")).ifEmpty { place.title }
+            return SitePage(url, "tests", place.copy(title = title), pages, emptyList(), questions, null, null)
+        }
+
+        private fun text(form: Element, field: String) = form.selectFirst("input[name=$field]")?.attr("value").orEmpty()
 
         // --- Cleaning ---
 
@@ -146,6 +178,7 @@ object PageParser {
             val style = e.attr("style").replace(" ", "")
             when {
                 e.id() == "formulario" && e.selectFirst("#id_mensaje") != null -> replyForm = e.selectFirst("form")?.let(::form)
+                ChartReader.isChart(e) -> charts[e.id()]?.let { blocks += it }
                 "display:none" in style && e.selectFirst("form") == null -> return
                 e.hasClass("mascota") -> blocks += Block.Empty(text(e))
                 e.`is`("ul.modulo, ul.submodulo") -> e.select("> li > a[href]").filterNot(::isScript).also {
@@ -250,6 +283,11 @@ object PageParser {
                     blocks += Block.Heading(text(value))
                     continue
                 }
+                val chart = value.selectFirst("div")?.takeIf(ChartReader::isChart)?.let { charts[it.id()] }
+                if (chart != null) {
+                    blocks += if (chart is Block.Shares) chart.copy(label = label) else chart
+                    continue
+                }
                 // "Compartir" is in the app's own menu.
                 if (value.selectFirst("ul.social") != null) continue
                 val files = value.select("a.file, a.download").map { Link(text(it).ifEmpty { it.attr("data-name") }, it.absUrl("href")) }
@@ -327,12 +365,19 @@ object PageParser {
                 }
                 blocks += row(row, cells, columns)
             }
+            if (module == STATISTICS) for (row in table.select("> tfoot > tr")) {
+                var column = 0
+                val cells = row.select("> td").map { cell -> column.also { column += cell.attr("colspan").toIntOrNull() ?: 1 } to text(cell) }
+                if (cells.isNotEmpty()) blocks += Block.Item(title = cells.first().second, cells = cells.drop(1).map { (at, value) -> Cell(columns.getOrNull(at)?.label.orEmpty(), value) })
+            }
         }
 
         private fun row(row: Element, cells: List<Element>, columns: List<Column>): Block.Item {
             val skipped = cells.indices.filter { columns.getOrNull(it)?.isSkipped == true || cells[it].selectFirst("> input[type=checkbox]") != null }.toSet()
             val shown = cells.indices.filterNot { it in skipped }
             val mainIndex = shown.firstOrNull { columns.getOrNull(it)?.isMain == true }
+                // A test's state has a heading; its name, only a link.
+                ?: shown.firstOrNull { module in STATED && cells[it].selectFirst("a[href]") != null }
                 ?: shown.firstOrNull { cells[it].selectFirst("h1") != null }
                 ?: shown.firstOrNull() ?: 0
             val main = cells[mainIndex]
@@ -341,6 +386,8 @@ object PageParser {
             var date = ""
             var value: Cell? = null
             val others = mutableListOf<Cell>()
+            val state = mutableListOf<String>()
+            var parts = emptyList<Part>()
             val pills = pills(main).toMutableList()
             for (i in shown) {
                 if (i == mainIndex) continue
@@ -356,6 +403,21 @@ object PageParser {
                 pills += pills(cell)
                 cell.select(".pill, form, .tooltip").remove()
                 if (cell.selectFirst("a.status_on, a.status_off") != null) continue
+                if (module in STATED && cell.selectFirst("h2") != null) {
+                    val notes = cell.select("h1 em").map(::text)
+                    cell.select("h1 em").remove()
+                    state += (listOf(text(cell.selectFirst("h1"))) + notes).filter { it.isNotEmpty() }.joinToString(" · ")
+                    state += text(cell.selectFirst("h2"))
+                    continue
+                }
+                cell.selectFirst("> .likert")?.let { bar ->
+                    // Without a title it's only the space that centers it.
+                    parts = bar.select("> div[title]").map {
+                        val (answer, count) = it.attr("title").let { title -> title.substringBeforeLast(':').trim() to title.substringAfterLast(':').trim() }
+                        Part(answer, count.toFloatOrNull() ?: 0f, color = ChartReader.color(it.attr("style")))
+                    }
+                    others += parts.map { Cell(it.label, it.amount.toInt().toString()) }
+                }
                 val head = cell.selectFirst("h1") ?: cell.takeIf { it.selectFirst("h2") == null }
                 val headText = head?.let(::text).orEmpty().ifEmpty { if (cell.selectFirst("i.fa-check") != null) "✓" else "" }
                 val cellTone = tone(cell).takeIf { it != Tone.NONE } ?: head?.selectFirst("span[class]")?.let(::tone) ?: Tone.NONE
@@ -365,12 +427,22 @@ object PageParser {
                 if (head?.hasClass("strong") == true || (module == ATTENDANCE && cellTone != Tone.NONE)) value = Cell(label, headText, cellTone)
                 else others += Cell(label, whole.joinToString(" · "), cellTone)
             }
+            // Whoever takes attendance sees how many there were of each, not how they did.
+            val counts = shown.filter { it != mainIndex && module == ATTENDANCE && cells[it].selectFirst("> h1") != null }
+                .map { Triple(columns.getOrNull(it)?.label.orEmpty(), text(cells[it]), tone(cells[it])) }
+            if (counts.size > 1 && counts.all { (_, count, _) -> count.toIntOrNull() != null }) {
+                parts = counts.map { (label, count, tone) -> Part(label, count.toFloat(), tone) }.filter { it.amount > 0 }
+                others.clear()
+                others += parts.map { Cell(it.label, it.amount.toInt().toString(), it.tone) }
+                value = null
+            }
             // "Cerrar Sesión": an action of the row, in a column of its own.
             val actions = row.select("> td > a.salir.confirm[href]").filterNot(::isScript).map { Link(text(it), it.absUrl("href"), needsConfirmation = true) }
             val item = item(main, person, date, pills)
             return item.copy(
                 links = item.links + actions,
-                value = value, cells = others,
+                subtitle = (listOf(item.subtitle) + state).filter { it.isNotEmpty() }.joinToString("\n"),
+                value = value, cells = others, parts = parts,
                 isUnread = row.hasClass("nuevo") || row.hasClass("new"),
             )
         }
@@ -391,7 +463,7 @@ object PageParser {
                 d.select("dd").forEach { it.tagName("p") }
                 richHtml(d).trim()
             }
-            val image = e.selectFirst("h1 img.icono, .cargo > img.icono, h1 img.preview")?.absUrl("src")
+            val image = e.selectFirst((if (module == STATISTICS) "img.icono, " else "") + "h1 img.icono, .cargo > img.icono, h1 img.preview")?.absUrl("src")
             val person = writer ?: person(e)
             val views = text(e.selectFirst(".lecturas"))
             val copy = e.clone()
@@ -399,7 +471,7 @@ object PageParser {
             val title = copy.selectFirst("h1")
             val emphasis = title?.select("em")?.map(::text)?.filter { it.isNotEmpty() }.orEmpty()
             title?.select("em")?.remove()
-            val target = heading?.select("a[href]")?.firstOrNull { !isScript(it) && !it.hasClass("opcion") && !it.hasClass("star") && !it.hasClass("download") && !it.hasClass("hover") }
+            val target = (heading ?: e.takeIf { module in STATED || module == STATISTICS })?.select("a[href]")?.firstOrNull { !isScript(it) && !it.hasClass("opcion") && !it.hasClass("star") && !it.hasClass("download") && !it.hasClass("hover") }
             val subtitle = (copy.select("h2").map(::text) + copy.select("ul.profes li").map(::text)).filter { it.isNotEmpty() }.joinToString("\n")
             return Block.Item(
                 title = title?.let(::text) ?: text(copy),
@@ -475,10 +547,15 @@ object PageParser {
         }
 
         private fun album(e: Element) {
+            val lines = e.textNodes().map { it.text().trim() }
+            // "En este álbum aparece(n):" and their names.
+            val people = e.select("> a.usuario").joinToString(", ", transform = ::text)
+            val shown = lines.lastOrNull { it.endsWith(":") }.orEmpty()
             blocks += Block.Item(
                 title = text(e.selectFirst("h2")),
                 url = e.selectFirst("a[href]")?.absUrl("href"),
-                subtitle = e.textNodes().map { it.text().trim() }.firstOrNull { line -> line.any(Char::isDigit) }.orEmpty(),
+                subtitle = listOf(lines.firstOrNull { line -> line.any(Char::isDigit) }.orEmpty(), if (people.isEmpty()) "" else "$shown $people")
+                    .filter { it.isNotEmpty() }.joinToString("\n"),
                 date = text(e.selectFirst(".tiempo_rel")),
                 icon = e.selectFirst("img")?.absUrl("src"),
             )
@@ -799,6 +876,9 @@ object PageParser {
     // Marks where a chart was once its scripts are gone.
     private const val CHART = "sailer-chart"
     private const val ATTENDANCE = "asistencias2"
+    private const val STATISTICS = "estadisticas_curso"
+    // Lists where each row says how it's going, and until when.
+    private val STATED = setOf("tests", "coevaluaciones")
     private val ROLE_CLASS = Regex("^cargo-([a-z0-9_]+)$")
     private val OPEN_THREAD = Regex("[?&]id_mensaje=(\\d+)")
     private val POSTERS = Regex("appendAfiches\\(\\s*(\\[.*?\\])\\s*\\);", RegexOption.DOT_MATCHES_ALL)

@@ -27,7 +27,9 @@ import cl.erz.sailer.page.Link
 import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.Role
 import cl.erz.sailer.page.Openings
+import cl.erz.sailer.page.Part
 import cl.erz.sailer.page.Pill
+import cl.erz.sailer.page.Series
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
 import cl.erz.sailer.page.Thread
@@ -73,6 +75,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private var isLoadingMore = false
     private var clampPosts = true
     private val expanded = mutableSetOf<Block>()
+    // Which of a block's charts is on screen, if not the first.
+    private val chartsShown = mutableMapOf<Block, Int>()
     // Charts that have already made their entrance.
     private val animated = mutableSetOf<Block>()
     // Which openings the blocks on screen already know about.
@@ -177,6 +181,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Preview -> TYPE_PREVIEW
         is Block.Bar -> TYPE_BAR
         is Block.Shares -> TYPE_SHARES
+        is Block.Charts -> TYPE_CHARTS
+        is Block.Question -> TYPE_QUESTION
         is Block.Photos -> TYPE_PHOTOS
         is Block.Switches -> TYPE_SWITCHES
         is Block.Filter -> TYPE_FILTER
@@ -266,6 +272,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             }
             is Block.Bar -> bindBar(view as LinearLayout, block)
             is Block.Shares -> bindShares(view, block)
+            is Block.Charts -> bindCharts(view as LinearLayout, block, holder)
+            is Block.Question -> bindQuestion(view as LinearLayout, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
             is Block.Filter -> bindFilter(view as FrameLayout, block)
@@ -311,6 +319,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         bindPills(view.findViewById(R.id.pills), item.pills, item.cells.map { cell ->
             Pill(listOf(cell.label, cell.text).filter { it.isNotEmpty() }.joinToString(": "), cell.tone)
         })
+        bindParts(view.findViewById(R.id.parts), item.parts)
         bindLinks(view.findViewById(R.id.links), item.links)
         view.findViewById<TextView>(R.id.value).apply {
             show(item.value?.text.orEmpty())
@@ -342,6 +351,16 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
         view.setOnClickListener { action?.invoke() }
         view.isClickable = action != null
+    }
+
+    /** The pills above say what each part is. */
+    private fun bindParts(view: LinearLayout, parts: List<Part>) {
+        view.removeAllViews()
+        view.visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
+        view.background = rounded(palette.withAlpha(palette.onSurface, 0.10f), 4f)
+        view.clipToOutline = true
+        for (part in parts) view.addView(View(view.context).apply { setBackgroundColor(part.color ?: chartColor(context, part.tone)) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, part.amount).apply { marginEnd = if (part === parts.last()) 0 else view.dp(1) })
     }
 
     private fun bindPost(view: View, post: Block.Post) {
@@ -655,6 +674,103 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         Tone.INFO -> R.color.chartInfo
     })
 
+    private fun bindCharts(view: LinearLayout, block: Block.Charts, holder: Holder) {
+        view.removeAllViews()
+        val shown = chartsShown[block] ?: 0
+        val chart = block.charts.getOrNull(shown) ?: return
+        if (block.charts.size > 1) view.addView(ChipGroup(view.context).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+            block.charts.forEachIndexed { i, option ->
+                addView(Chip(context).apply {
+                    id = View.generateViewId()
+                    text = option.label
+                    isCheckable = true
+                    isCheckedIconVisible = false
+                    isChecked = i == shown
+                    chipBackgroundColor = ColorStateList.valueOf(palette.withAlpha(if (i == shown) palette.accentText else palette.onSurface, if (i == shown) 0.18f else 0.07f))
+                    setTextColor(if (i == shown) palette.accentText else palette.onSurface)
+                    setOnClickListener {
+                        chartsShown[block] = i
+                        holder.bindingAdapterPosition.takeIf { it >= 0 }?.let(::notifyItemChanged)
+                    }
+                })
+            }
+        })
+        fun color(series: Series) = if (series.tone == Tone.NONE) palette.accentText else chartColor(view.context, series.tone)
+        view.addView(ChartView(view.context).apply { show(chart, chart.series.map(::color), palette) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(if (chart.isRadar) 240 else 180)).apply { topMargin = view.dp(8) })
+        if (chart.series.size > 1) view.addView(ChipGroup(view.context).apply {
+            chipSpacingHorizontal = dp(16)
+            for (series in chart.series) addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(View(context).apply { background = rounded(color(series), 5f) }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(8) })
+                addView(TextView(context).apply { text = series.name; textSize = 14f; setTextColor(palette.onSurface) })
+            })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = view.dp(8); gravity = Gravity.CENTER_HORIZONTAL })
+    }
+
+    private fun bindQuestion(view: LinearLayout, block: Block.Question) {
+        view.removeAllViews()
+        val context = view.context
+        fun text(html: String, muted: Boolean = false) = TextView(context).apply {
+            textSize = 15f
+            // It would also stretch the line of an image, by a part of its height.
+            if ("<img" !in html) setLineSpacing(0f, 1.15f)
+            setTextColor(if (muted) palette.onSurfaceMuted else palette.onSurface)
+            richText.set(this, html)
+        }
+        fun add(child: View, top: Int) = view.addView(child, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = view.dp(top) })
+        if (block.number.isNotEmpty()) add(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = context.getString(R.string.page_question, block.number)
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentText)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (block.points.isNotEmpty()) addView(TextView(context).apply {
+                val color = toneColor(block.tone, palette.onSurfaceMuted)
+                text = block.points
+                textSize = 13f
+                setTextColor(color)
+                background = rounded(palette.withAlpha(color, 0.12f), 10f)
+                setPadding(dp(8), dp(2), dp(8), dp(3))
+            })
+        }, 4)
+        if (block.html.isNotEmpty()) add(text(block.html), 6)
+        for (option in block.options) {
+            val isRight = option.points.isNotEmpty()
+            val color = if (isRight) palette.ok else if (option.isChosen && block.tone == Tone.WRONG) palette.wrong else palette.onSurface
+            add(LinearLayout(context).apply {
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    if (option.isChosen) setColor(palette.withAlpha(color, 0.12f))
+                    setStroke(dp(1), if (isRight || option.isChosen) color else palette.divider)
+                }
+                addView(ImageView(context).apply {
+                    if (option.isChosen) setImageResource(R.drawable.ic_check_circle) else setImageDrawable(GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setStroke(dp(2), palette.onSurfaceMuted)
+                    })
+                    if (option.isChosen) imageTintList = ColorStateList.valueOf(color)
+                }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) })
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(context).apply { text = option.text; textSize = 15f; setTextColor(palette.onSurface) })
+                    if (isRight) addView(TextView(context).apply { text = option.points; textSize = 13f; setTextColor(palette.ok) })
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                contentDescription = listOfNotNull(context.getString(R.string.page_chosen).takeIf { option.isChosen }, option.text, option.points.ifEmpty { null }).joinToString(". ")
+            }, 8)
+        }
+        if (block.answer.isNotEmpty()) add(if (block.number.isEmpty()) text(block.answer) else text(block.answer).apply {
+            background = rounded(palette.withAlpha(palette.onSurface, 0.07f), 12f)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }, 8)
+        if (block.comments.isNotEmpty()) add(text(block.comments, muted = true), 8)
+    }
+
     private fun bindPhotos(view: LinearLayout, block: Block.Photos) {
         view.removeAllViews()
         val columns = 3
@@ -767,6 +883,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_PROFILE = 13
         const val TYPE_PREVIEW = 14
         const val TYPE_SHARES = 15
+        const val TYPE_CHARTS = 16
+        const val TYPE_QUESTION = 17
         const val PHOTO_PX = 600
         const val DOT_DP = 8
     }

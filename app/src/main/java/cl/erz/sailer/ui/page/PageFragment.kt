@@ -207,7 +207,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 }
                 val parsed = withContext(Dispatchers.Default) { PageParser.parse(loaded.html, finalUrl) }
                 val forms = parsed.blocks.filterIsInstance<Block.Form>()
-                if (forms.size > 1 || forms.any { !canFill(it.form) } || (parsed.blocks.isEmpty() && parsed.actions.isEmpty())) {
+                if (forms.size > 1 || forms.any { !canFill(it.form) } || (forms.isNotEmpty() && parsed.module in ANSWERED) || (parsed.blocks.isEmpty() && parsed.actions.isEmpty())) {
                     host.onNotNative(finalUrl)
                     return@launch
                 }
@@ -720,6 +720,8 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     }
 
     private companion object {
+        // Answered on the site: there is only one chance, and often a clock.
+        val ANSWERED = setOf("tests", "coevaluaciones")
         const val NEWS_TIMEOUT_MS = 5_000L
         const val NEWS_PAGES = 2
         const val POSTERS = "afiches"

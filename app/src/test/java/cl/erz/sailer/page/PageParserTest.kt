@@ -383,6 +383,79 @@ class PageParserTest {
         assertTrue(SiteRoutes.isDownload("${course}datos_curso/bajar_programa?id=1"))
     }
 
+    @Test fun testsListSaysHowEachOneIs() {
+        val item = page(
+            """<table><thead><tr><th>Nº</th><th>Test</th><th>Estado</th></tr></thead><tbody><tr><td>1</td><td><a href="responder?id=5">Test 1</a></td>
+               <td><h1>Finalizado <div class="pill warn">Entrega Incompleta</div> <em>1 preguntas sin responder</em></h1><h2>Desde hoy hasta mañana</h2></td></tr></tbody></table>""",
+            "tests/", "tests",
+        ).blocks.single() as Block.Item
+        assertEquals("Test 1", item.title)
+        assertEquals("${course}tests/responder?id=5", item.url)
+        assertEquals("Finalizado · 1 preguntas sin responder\nDesde hoy hasta mañana", item.subtitle)
+        assertEquals(listOf(Pill("Entrega Incompleta", Tone.WARN)), item.pills)
+    }
+
+    @Test fun finishedTestReview() {
+        val url = "${course}tests/preguntas_revisar?id=5"
+        val p = PageParser.parse(
+            """<html><head><title>Test 1</title></head><body class="mdc-typography ucursos"><span class="mdc-toolbar__title">Test de prueba&nbsp;</span><main class="revisar"><form method="post"><input type="hidden" name="id" value="5">
+               <nav><button name="to" value="1" class="mdc-tab mdc-tab--active"><i>o</i><span class="mdc-tab__icon-text">Pagina 1</span></button>
+               <button name="to" value="2" class="mdc-tab"><i>o</i><span class="mdc-tab__icon-text">Pagina 2</span></button></nav>
+               <div class="preg-wrap alternativa"><section class="posicion"><h2>Pregunta</h2><h1><small>#</small>1</h1></section>
+               <div class="pregunta-pregunta"><p>¿Cuál?</p></div>
+               <div class="mdc-form-field"><input type="radio" value="0" checked disabled><label>A) Una</label></div>
+               <div class="mdc-form-field"><input type="radio" value="1" disabled><label>B) Otra <em>2 puntos</em></label></div>
+               <div class="revisar"><span><em>0</em> puntos</span></div></div>
+               <div class="preg-wrap desarrollo"><section class="posicion"><h1><small>#</small>2</h1></section><div class="pregunta-pregunta">¿Por qué?</div>
+               <div class="mdc-card__subtitle">Porque sí</div><div class="revisar conpuntos"><span><em>2</em> puntos</span></div>
+               <section class="comentarios"><p><em>Comentarios:</em> </p></section></div></form></main></body></html>""", url,
+        )
+        assertEquals(listOf(Tab("Pagina 1", "$url&pag=1", true), Tab("Pagina 2", "$url&pag=2", false)), p.tabs)
+        assertEquals("Test de prueba", p.place.title)
+        val (choice, written) = p.blocks.map { it as Block.Question }
+        assertEquals("#1", choice.number)
+        assertEquals(listOf(Answer("A) Una", "", true), Answer("B) Otra", "2 puntos", false)), choice.options)
+        assertEquals("0 puntos" to Tone.WRONG, choice.points to choice.tone)
+        assertEquals("Porque sí", written.answer)
+        assertEquals(Tone.OK, written.tone)
+        assertEquals("", written.comments)
+    }
+
+    @Test fun peerReviewResults() {
+        val (charts, item) = page(
+            """<div class="chart"><canvas id="c1"></canvas></div><script>new Chart( 'c1', {"type":"radar","data":{"labels":["P1","P2","P3"],"datasets":[
+               {"label":"Persona","data":[5,4,3],"borderColor":"rgba( 43,131,207, 1)"}]},"options":{"scale":{"ticks":{"min":1,"max":5}}}} );</script>
+               <table><thead><tr><th>Nº</th><th>Pregunta</th><th>Respuestas</th><th>Promedio</th></tr></thead><tbody><tr><td>1</td><td>Participó</td>
+               <td><div class="likert"><div style="flex:4"></div><div style="flex:3;background-color:#0571b0" title="Muy de Acuerdo: 3"></div></div></td><td>Muy de Acuerdo</td></tr></tbody></table>""",
+            "coevaluaciones/detalle?id=1", "coevaluaciones",
+        ).blocks
+        val chart = (charts as Block.Charts).charts.single()
+        assertEquals(Series("Persona", listOf(5f, 4f, 3f), Tone.INFO), chart.series.single())
+        assertEquals(5f, chart.max)
+        assertEquals(listOf(Part("Muy de Acuerdo", 3f, color = 0xFF0571B0.toInt())), (item as Block.Item).parts)
+        assertEquals(listOf(Cell("Muy de Acuerdo", "3"), Cell("Promedio", "Muy de Acuerdo")), item.cells)
+    }
+
+    @Test fun pieChartOfTheUsersTasks() {
+        val shares = page(
+            """<table class="detalle"><tbody><tr><th>Resumen</th><td><div class="viz" id="v1"></div><script>x( 'v1', function() {
+               new google.visualization.DataTable( { cols: [{"type":"string","label":""},{"type":"number","label":0}] } ); data.addRows( [[" Entregada",16],[" Cerrada",11]] );
+               var chart = new google.visualization.PieChart( n ); var options = {"colors":["#44cc44","#cc4444"]}; } );</script></td></tr></tbody></table>""",
+            "tareas_usuario/", "tareas_usuario",
+        ).blocks.single() as Block.Shares
+        assertEquals("Resumen" to "27", shares.label to shares.value)
+        assertEquals(listOf(Share("Entregada", 16f, "16", Tone.OK), Share("Cerrada", 11f, "11", Tone.WRONG)), shares.shares)
+    }
+
+    @Test fun attendanceCountsOfAClass() {
+        val item = page(
+            """<table><thead><tr><th>Nº</th><th>Título</th><th>Asistida</th><th>Atraso</th><th>Inasistencia</th></tr></thead><tbody><tr><td>1</td><td><h1><a href="asistencia?id=1">Clase 1</a></h1></td>
+               <td class="ok"><h1>50</h1></td><td class="warn"><h1>0</h1></td><td class="wrong"><h1>51</h1></td></tr></tbody></table>""", "asistencias2/", "asistencias2",
+        ).blocks.single() as Block.Item
+        assertEquals(listOf(Part("Asistida", 50f, Tone.OK), Part("Inasistencia", 51f, Tone.WRONG)), item.parts)
+        assertNull(item.value)
+    }
+
     @Test fun visibilityOfAGroupsSections() {
         val form = (page(
             """<form method="post"><table><thead><tr><th>Nº</th><th class="group">Categoría</th><th>Servicio</th><th>Visibilidad</th></tr></thead><tbody>
@@ -409,6 +482,8 @@ class PageParserTest {
     @Test fun groupsAreNativeAndHaveAHistoryOfTheirOwn() {
         val group = "${course}grupos/1/8/"
         assertTrue(SiteRoutes.isNative(group))
+        assertTrue(SiteRoutes.isNative("${course}tests/preguntas_revisar?id=5&pag=2"))
+        assertFalse(SiteRoutes.isNative("${course}tests/preguntas?id=5"))
         val sections = SitePlace.withHistory(listOf(SitePlace.Section("Foro", "${group}foro/", null, true)), "Historial")
         assertEquals("${group}historial/", sections[1].url)
     }

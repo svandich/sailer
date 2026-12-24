@@ -73,6 +73,14 @@
             app:chipSpacingHorizontal="6dp"
             app:chipSpacingVertical="4dp" />
 
+        <LinearLayout
+            android:id="@+id/parts"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="8dp"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal" />
+
         <TextView
             android:id="@+id/detail"
             android:layout_width="match_parent"

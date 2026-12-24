@@ -28,13 +28,14 @@ the session of its `WebView`; whatever has no native version opens in that
 ## Native pages
 
 1. `page/SiteRoutes.kt` decides by URL whether a page is native, a download,
-   or left to the WebView (answering surveys, joining a community, tagging
-   photos, taking attendance).
+   or left to the WebView (answering surveys and tests, joining a community,
+   tagging photos, taking attendance).
 2. `page/SiteClient.kt` fetches it with the WebView's cookies.
 3. `page/PageParser.kt` turns the HTML into a `SitePage`: a list of `Block`s
    (rows, posts, fields, bars, photos, forms...). It goes by the site's shared
    markup, not by section, so a new section usually needs nothing new.
    A page where it recognises nothing opens in the WebView.
+   `page/ChartReader.kt` gets the data of the site's charts out of its scripts.
 4. `ui/page/PageFragment.kt` shows it, inside `HomeActivity` or
    `PageActivity`; `PageAdapter` draws the blocks.
 
@@ -42,7 +43,8 @@ Forms: `FormReader` reads them into a `SiteForm`, `FormState` holds what's
 filled in, the site's rules (what shows when, what's required) and what gets
 sent, and `ui/page/FormView` draws them. Dates are sent as the epoch seconds of
 midnight in Chile. A form with an input that isn't understood, or a rich text
-with formatting the app would lose, opens in the WebView instead.
+with formatting the app would lose, opens in the WebView instead. So does any
+form in a test or a coevaluación: there is only one chance to answer them.
 
 On/off switches are only native in Mis Canales. Elsewhere they publish or hide
 things for everyone, so they're left to the site.
