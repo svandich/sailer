@@ -75,6 +75,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     private var binding: FragmentPageBinding? = null
     private lateinit var adapter: PageAdapter
+    private lateinit var divider: DividerItemDecoration
     private val client by lazy { SiteClient(requireContext().applicationContext) }
     private val host get() = requireActivity() as Host
     private val activity get() = requireActivity() as AppCompatActivity
@@ -127,7 +128,8 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         adapter = PageAdapter(viewLifecycleOwner.lifecycleScope, palette, this)
         binding.list.layoutManager = LinearLayoutManager(requireContext())
         binding.list.adapter = adapter
-        binding.list.addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
+        divider = DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL)
+        binding.list.addItemDecoration(divider)
         binding.list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 val manager = recyclerView.layoutManager as LinearLayoutManager
@@ -251,6 +253,9 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         posterPage = 0
         adapter.forgetChanges()
         formView = null
+        // A profile is a card, not rows.
+        binding.list.removeItemDecoration(divider)
+        if (page.blocks.none { it is Block.Profile }) binding.list.addItemDecoration(divider)
         val hasForm = page.blocks.any { it is Block.Form }
         leaveForm.isEnabled = hasForm
         // Pulling down would lose what was typed.
@@ -399,7 +404,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     override fun onDownload(url: String) = SiteNavigator.download(activity, url)
     override fun onImage(url: String) = startActivity(ImageActivity.intent(requireContext(), url))
     override fun onPhoto(person: Person) {
-        person.photo?.let { startActivity(ImageActivity.intent(requireContext(), it, person.name)) }
+        startActivity(ImageActivity.intent(requireContext(), person) ?: return)
     }
     override fun onReload(url: String) = load(url)
 

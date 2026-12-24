@@ -13,6 +13,7 @@ import cl.erz.sailer.ui.SailerActivity
 import androidx.lifecycle.lifecycleScope
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityImageBinding
+import cl.erz.sailer.page.Person
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.site.SiteIcons
 import com.google.android.material.snackbar.Snackbar
@@ -24,8 +25,8 @@ class ImageActivity : SailerActivity() {
     private lateinit var image: ImageView
     private val matrix = Matrix()
     private var fit = 1f
-    // How large it starts, if not as large as the screen.
-    private var maxSize = Float.MAX_VALUE
+    // How wide it starts, if not as large as the screen.
+    private var maxWidth = Float.MAX_VALUE
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,7 +37,7 @@ class ImageActivity : SailerActivity() {
         setSupportActionBar(binding.toolbar)
         val person = intent.getStringExtra(EXTRA_PERSON)
         supportActionBar?.title = person.orEmpty()
-        if (person != null) maxSize = PERSON_SIZE_DP * resources.displayMetrics.density
+        if (person != null) maxWidth = PERSON_SIZE_DP * resources.displayMetrics.density
         binding.toolbar.setNavigationOnClickListener { finish() }
         if (SiteRoutes.isSite(url)) {
             addMenuProvider(object : androidx.core.view.MenuProvider {
@@ -78,6 +79,7 @@ class ImageActivity : SailerActivity() {
 
         lifecycleScope.launch {
             val bitmap = SiteIcons.loadImage(this@ImageActivity, url, 3000)
+                ?: intent.getStringExtra(EXTRA_SMALL)?.let { SiteIcons.loadImage(this@ImageActivity, it, 3000) }
             if (bitmap == null) Snackbar.make(binding.root, R.string.page_error_network, Snackbar.LENGTH_INDEFINITE).show()
             else {
                 image.setImageBitmap(bitmap)
@@ -92,7 +94,7 @@ class ImageActivity : SailerActivity() {
         val drawable = image.drawable ?: return
         if (image.width == 0) return
         fit = minOf(image.width.toFloat() / drawable.intrinsicWidth, image.height.toFloat() / drawable.intrinsicHeight,
-            maxSize / maxOf(drawable.intrinsicWidth, drawable.intrinsicHeight))
+            maxWidth / drawable.intrinsicWidth)
         matrix.setScale(fit, fit)
         settle()
     }
@@ -122,11 +124,16 @@ class ImageActivity : SailerActivity() {
     companion object {
         private const val EXTRA_URL = "extra_url"
         private const val EXTRA_PERSON = "extra_person"
-        // The site keeps people's photos at 80x80: across the whole screen they'd be a blur.
+        private const val EXTRA_SMALL = "extra_small"
+        // People's photos are 200x300 at best, and many 80x80: across the whole screen they'd be a blur.
         private const val PERSON_SIZE_DP = 280
 
-        /** [person] is whose photo it is, if it's someone's. */
-        fun intent(context: Context, url: String, person: String? = null): Intent =
-            Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url).putExtra(EXTRA_PERSON, person)
+        fun intent(context: Context, url: String): Intent = Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url)
+
+        /** [person]'s photo, or null without one. */
+        fun intent(context: Context, person: Person): Intent? {
+            val photo = person.photo ?: return null
+            return intent(context, person.largePhoto ?: photo).putExtra(EXTRA_SMALL, photo).putExtra(EXTRA_PERSON, person.name)
+        }
     }
 }

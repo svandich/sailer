@@ -389,8 +389,8 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         }
         if (user?.avatar == null) avatar.visibility = View.GONE
         // As everywhere: the photo opens itself, the rest of the header the profile.
-        val photo = user?.avatar?.takeIf(Person::isPhoto)
-        avatar.setOnClickListener { if (photo != null) startActivity(ImageActivity.intent(this, photo, user.name)) }
+        val photo = user?.let { ImageActivity.intent(this, Person(it.name, it.avatar, it.href)) }
+        avatar.setOnClickListener { photo?.let(::startActivity) }
         avatar.isClickable = photo != null
 
         val iconSize = dp(ICON_SIZE_DP)

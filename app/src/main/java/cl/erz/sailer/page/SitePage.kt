@@ -36,7 +36,12 @@ data class Person(val name: String, val avatar: String?, val url: String?, val r
     /** [avatar], unless it's the initials the site draws for whoever has no photo. */
     val photo: String? get() = avatar?.takeIf { isPhoto(it) }
 
+    /** The official photo at 200x300 instead of 80x80; the ones uploaded to U-Cursos have no larger version. */
+    val largePhoto: String? get() = photo?.let(OFFICIAL::find)?.let { "${it.groupValues[1]}_200${it.groupValues[2]}" }
+
     companion object {
+        private val OFFICIAL = Regex("^(https://ucampus\\.[^/]+/.+(?<!_200))(\\.[a-z]+)$", RegexOption.IGNORE_CASE)
+
         fun isPhoto(avatar: String): Boolean = "/images/siglas/" !in avatar
     }
 }
@@ -96,6 +101,9 @@ sealed interface Block {
 
     /** A row of a details table. */
     data class Field(val label: String, val html: String) : Block
+
+    /** Who someone is: their photo and name, with what they tell about themselves. */
+    data class Profile(val person: Person, val fields: List<Field>) : Block
 
     /** A poll option's share of the votes. */
     data class Bar(val label: String, val value: String, val percent: Float, val tone: Tone) : Block

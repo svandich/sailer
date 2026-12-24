@@ -140,6 +140,13 @@ class PageParserTest {
         assertNull(Person("Ana", null, null).photo)
     }
 
+    @Test fun officialPhotosHaveALargerVersion() {
+        fun large(avatar: String) = Person("Ana", avatar, null).largePhoto
+        assertEquals("https://ucampus.uchile.cl/d/r/usuario/1/perfil/ab_200.jpg", large("https://ucampus.uchile.cl/d/r/usuario/1/perfil/ab.jpg"))
+        assertNull(large("https://ucampus.uchile.cl/d/r/usuario/1/perfil/ab_200.jpg"))
+        assertNull(large("https://static.u-cursos.cl/r/usuario/1/datos_usuario/av_1.jpg"))
+    }
+
     @Test fun frontPageNewsAreCompleted() {
         val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
         val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")
@@ -215,8 +222,9 @@ class PageParserTest {
 
     @Test fun profileAndSessions() {
         val profile = page("""<table class="detalle"><tbody><tr><th class="avatar"><img alt="Ana Pérez" src="/a.jpg"></th></tr><tr><th>Cumpleaños</th><td>Hoy</td></tr></tbody></table>""", "x", "datos_usuario")
-        assertEquals("Ana Pérez", (profile.blocks[0] as Block.Post).person?.name)
-        assertEquals("Cumpleaños", (profile.blocks[1] as Block.Field).label)
+        val card = profile.blocks.single() as Block.Profile
+        assertEquals("Ana Pérez", card.person.name)
+        assertEquals("Cumpleaños", card.fields.single().label)
 
         val sessions = page("""<table><thead><tr><th class="responsive-main">Dispositivo</th><th class="opciones"></th></tr></thead><tbody>
             <tr class="separador"><td colspan="2">Activas <em>1</em></td></tr>

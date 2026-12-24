@@ -30,6 +30,7 @@ import cl.erz.sailer.page.Tone
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.ui.theme.Palette
 import com.google.android.material.chip.Chip
+import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.CoroutineScope
@@ -100,6 +101,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Text -> TYPE_TEXT
         is Block.Empty -> TYPE_EMPTY
         is Block.Field -> TYPE_FIELD
+        is Block.Profile -> TYPE_PROFILE
         is Block.Bar -> TYPE_BAR
         is Block.Photos -> TYPE_PHOTOS
         is Block.Switches -> TYPE_SWITCHES
@@ -114,6 +116,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         val view = when (viewType) {
             TYPE_ITEM -> inflater.inflate(R.layout.item_page_row, parent, false)
             TYPE_POST -> inflater.inflate(R.layout.item_page_post, parent, false)
+            TYPE_PROFILE -> inflater.inflate(R.layout.item_page_profile, parent, false)
             TYPE_LOADING -> FrameLayout(context).apply {
                 addView(ProgressBar(context), FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
                 setPadding(0, dp(16), 0, dp(16))
@@ -169,6 +172,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Text -> bindText(view as FrameLayout, block)
             is Block.Empty -> (view as TextView).text = block.text
             is Block.Field -> bindField(view as LinearLayout, block)
+            is Block.Profile -> bindProfile(view, block)
             is Block.Bar -> bindBar(view as LinearLayout, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
@@ -376,6 +380,39 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         richText.set(text, block.html)
     }
 
+    private fun bindProfile(view: View, block: Block.Profile) {
+        val person = block.person
+        view.findViewById<View>(R.id.slot).background = rounded(palette.background, 5f)
+        view.findViewById<TextView>(R.id.name).text = person.name
+        view.findViewById<ShapeableImageView>(R.id.photo).apply {
+            val large = person.largePhoto
+            // Official photos are upright, like an ID's; initials come as a circle.
+            layoutParams = layoutParams.apply { height = if (large != null) width * 3 / 2 else width }
+            val corner = if (person.photo == null) layoutParams.width / 2f else dp(16).toFloat()
+            shapeAppearanceModel = shapeAppearanceModel.withCornerSize(corner)
+            visibility = if (person.avatar == null) View.GONE else View.VISIBLE
+            openPhoto(person)
+            tag = person
+            setImageDrawable(null)
+            scope.launch {
+                val small = person.avatar?.let { SiteIcons.load(context, it, layoutParams.width) }
+                if (tag == person && small != null) setImageBitmap(small)
+                val better = large?.let { SiteIcons.loadImage(context, it, PHOTO_PX) }
+                if (tag == person && better != null) setImageBitmap(better)
+            }
+        }
+        val fields = view.findViewById<LinearLayout>(R.id.fields)
+        fields.removeAllViews()
+        for (field in block.fields) {
+            fields.addView(LinearLayout(view.context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(20), 0, 0)
+                bindField(this, field)
+                for (i in 0 until childCount) (getChildAt(i) as? TextView)?.gravity = Gravity.CENTER_HORIZONTAL
+            })
+        }
+    }
+
     private fun bindField(view: LinearLayout, block: Block.Field) {
         view.removeAllViews()
         view.addView(TextView(view.context).apply {
@@ -515,5 +552,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_FILTER = 10
         const val TYPE_SEARCH = 11
         const val TYPE_FORM = 12
+        const val TYPE_PROFILE = 13
+        const val PHOTO_PX = 600
     }
 }

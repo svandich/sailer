@@ -40,7 +40,7 @@ object PageParser {
             clean()
             posters?.let(::readPosters)
             walk(body)
-            return SitePage(url, module, place, tabs, actions, tidy(blocks), next, replyForm)
+            return SitePage(url, module, place, tabs, actions, profile(tidy(blocks)), next, replyForm)
         }
 
         // --- Cleaning ---
@@ -60,6 +60,14 @@ object PageParser {
                 val src = e.absUrl("src")
                 if (src.isEmpty()) e.remove() else e.replaceWith(Element("a").attr("href", src).text(src.substringBefore('?')))
             }
+        }
+
+        /** On someone's page, their photo and the details after it as one. */
+        private fun profile(blocks: List<Block>): List<Block> {
+            val head = blocks.firstOrNull() as? Block.Post
+            val person = head?.person?.takeIf { module == PROFILE && head.id == HEADER_ID && head.html.isEmpty() } ?: return blocks
+            val fields = blocks.drop(1).takeWhile { it is Block.Field }.map { it as Block.Field }
+            return listOf(Block.Profile(person, fields)) + blocks.drop(1 + fields.size)
         }
 
         /** Merges and drops what's left empty once the page's scripts and buttons are gone. */
@@ -674,6 +682,7 @@ object PageParser {
     }
 
     const val HEADER_ID = "header"
+    private const val PROFILE = "datos_usuario"
     private const val CHANNELS = "mis_canales"
     private const val PREVIEW_LENGTH = 140
     private val SPACES = Regex("\\s+")
