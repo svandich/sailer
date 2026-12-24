@@ -697,15 +697,18 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
                 })
             }
         })
-        fun color(series: Series) = if (series.tone == Tone.NONE) palette.accentText else chartColor(view.context, series.tone)
+        // The class in the background, the user's bar standing out.
+        fun color(series: Series) = if (chart.isHistogram && series !== chart.series.last()) palette.withAlpha(palette.onSurface, 0.25f) else if (series.tone == Tone.NONE) palette.accentText else chartColor(view.context, series.tone)
         view.addView(ChartView(view.context).apply { show(chart, chart.series.map(::color), palette) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(if (chart.isRadar) 240 else 180)).apply { topMargin = view.dp(8) })
-        if (chart.series.size > 1) view.addView(ChipGroup(view.context).apply {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(if (chart.isRadar) 240 else if (chart.isHistogram) 160 else 180)).apply { topMargin = view.dp(8) })
+        val legend = if (chart.isHistogram) chart.series.takeLast(1).filter { it.values.any { value -> value > 0f } }.map { view.context.getString(R.string.page_your_grade) to color(it) }
+            else if (chart.series.size > 1) chart.series.map { it.name to color(it) } else emptyList()
+        if (legend.isNotEmpty()) view.addView(ChipGroup(view.context).apply {
             chipSpacingHorizontal = dp(16)
-            for (series in chart.series) addView(LinearLayout(context).apply {
+            for ((name, color) in legend) addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(View(context).apply { background = rounded(color(series), 5f) }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(8) })
-                addView(TextView(context).apply { text = series.name; textSize = 14f; setTextColor(palette.onSurface) })
+                addView(View(context).apply { background = rounded(color, 5f) }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(8) })
+                addView(TextView(context).apply { text = name; textSize = 14f; setTextColor(palette.onSurface) })
             })
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = view.dp(8); gravity = Gravity.CENTER_HORIZONTAL })
     }

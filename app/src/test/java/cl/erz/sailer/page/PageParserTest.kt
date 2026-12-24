@@ -464,6 +464,21 @@ class PageParserTest {
         assertEquals(listOf(Share("Entregada", 16f, "16", Tone.OK), Share("Cerrada", 11f, "11", Tone.WRONG)), shares.shares)
     }
 
+    @Test fun gradesOfTheClass() {
+        val p = PageParser.parse(
+            """<h3 id="estadisticas">Estadísticas para Control 1</h3><div class="stats"><h1>P1 (1/4)</h1><table class="detalle"><tbody><tr><th>Promedio</th><td>3.5</td></tr></tbody></table>
+               <div class="sub"><div class="viz chart" id="v1"><span class="espera"></span></div><script>x( 'v1', function() {
+               var data = new google.visualization.DataTable( { cols: [{"type":"string","label":""},{"type":"number","label":"curso"},{"type":"number","label":"estudiante"}] } );
+               data.addRows( [[" [1,2[",1,null],[" [2,3[",null,9],[" [6,7]",0,null]] ); var chart = new google.visualization.BarChart( n ); } );</script></div></div>""",
+            "${course}notas/alumno?id_evaluacion=1&_modal=1",
+        )
+        assertEquals("Estadísticas para Control 1", p.place.title)
+        val chart = (p.blocks.last() as Block.Charts).charts.single()
+        assertTrue(chart.isHistogram)
+        assertEquals(listOf("[1,2[", "[2,3[", "[6,7]"), chart.names)
+        assertEquals(listOf(listOf(1f, 0f, 0f), listOf(0f, 9f, 0f)), chart.series.map { it.values })
+    }
+
     @Test fun attendanceCountsOfAClass() {
         val item = page(
             """<table><thead><tr><th>Nº</th><th>Título</th><th>Asistida</th><th>Atraso</th><th>Inasistencia</th></tr></thead><tbody><tr><td>1</td><td><h1><a href="asistencia?id=1">Clase 1</a></h1></td>

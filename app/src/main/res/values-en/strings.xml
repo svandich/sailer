@@ -160,6 +160,7 @@
     <string name="pdf_page">Page %1$d of %2$d</string>
     <string name="pdf_unreadable">This PDF can\'t be shown: it may have a password or be damaged. Try downloading it.</string>
     <string name="page_question">Question %1$s</string>
+    <string name="page_your_grade">Your grade</string>
     <string name="page_chosen">Your answer</string>
     <string name="page_photo">Photo</string>
     <string name="page_photo_of">Photo of %1$s</string>

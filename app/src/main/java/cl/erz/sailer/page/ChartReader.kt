@@ -35,7 +35,7 @@ internal object ChartReader {
         for (e in body.select(".viz")) {
             // PageParser reads these from the table around them.
             if (e.closest("td[rowspan]") != null) continue
-            scriptOf(e.id())?.let(::pie)?.let { put(it, e) }
+            scriptOf(e.id())?.let { pie(it) ?: histogram(it) }?.let { put(it, e) }
         }
         for (e in body.select(".chart:has(> canvas)")) scriptOf(e.selectFirst("canvas")!!.id())?.let(::radar)?.let { put(it, e) }
         return found
@@ -66,6 +66,14 @@ internal object ChartReader {
             Share(row.getString(0).trim(), amount, plain(amount), tone(table.colors.getOrNull(i)))
         }
         return Block.Shares(label = "", value = plain(shares.sumOf { it.amount.toDouble() }.toFloat()), shares = shares, totals = emptyList(), notes = emptyList())
+    }
+
+    /** The grades of a class, "curso", and the bar with the user's, "estudiante". */
+    private fun histogram(script: String): Block.Charts? {
+        if (TYPE.find(script)?.groupValues?.get(1) != "BarChart") return null
+        val table = table(script)?.takeIf { it.rows.isNotEmpty() && it.columns.size == 3 && it.columns[2] == "estudiante" } ?: return null
+        val series = (1..2).map { column -> Series(table.columns[column], table.rows.indices.map { table.number(it, column) }) }
+        return Block.Charts(listOf(Chart("", table.rows.map { it.getString(0).trim() }, series, isHistogram = true)))
     }
 
     /** Only the first series, the total: what it's made of is in the page's table. */

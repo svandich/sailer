@@ -11,7 +11,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Draws a [Chart]: bars for its first series, or all of them as a web. */
+/** Draws a [Chart]: bars for its first series, all of them as a web, or as a histogram. */
 class ChartView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
@@ -39,7 +39,11 @@ class ChartView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val chart = chart ?: return
-        if (chart.isRadar) drawWeb(canvas, chart) else drawBars(canvas, chart)
+        when {
+            chart.isRadar -> drawWeb(canvas, chart)
+            chart.isHistogram -> drawHistogram(canvas, chart)
+            else -> drawBars(canvas, chart)
+        }
     }
 
     private fun drawBars(canvas: Canvas, chart: Chart) {
@@ -70,6 +74,33 @@ class ChartView(context: Context) : View(context) {
         canvas.drawText(first, left, y, text)
         val last = chart.names.last()
         if (chart.names.size > 1) canvas.drawText(last, width - text.measureText(last), y, text)
+    }
+
+    /** Every bar with its name below and how many above, so it needs no axis. */
+    private fun drawHistogram(canvas: Canvas, chart: Chart) {
+        if (chart.names.isEmpty()) return
+        val totals = chart.names.indices.map { i -> chart.series.sumOf { (it.values.getOrNull(i) ?: 0f).toDouble() }.toFloat() }
+        val max = totals.max().coerceAtLeast(1f)
+        val top = text.textSize * 1.6f
+        val bottom = height - text.textSize * 1.8f
+        val slot = width.toFloat() / totals.size
+        val bar = minOf(slot * 0.8f, 72 * density)
+        totals.forEachIndexed { i, total ->
+            val x = slot * (i + 0.5f)
+            var y = bottom
+            chart.series.forEachIndexed { s, series ->
+                val part = (bottom - top) * (series.values.getOrNull(i) ?: 0f) / max
+                fill.color = colors[s]
+                canvas.drawRect(x - bar / 2, y - part, x + bar / 2, y, fill)
+                y -= part
+            }
+            for ((label, at) in listOf(plain(total) to y - text.textSize * 0.4f, chart.names[i] to height - text.textSize * 0.4f)) {
+                canvas.drawText(label, x - text.measureText(label) / 2, at, text)
+            }
+        }
+        line.strokeWidth = density
+        line.color = gridColor
+        canvas.drawLine(0f, bottom, width.toFloat(), bottom, line)
     }
 
     private fun drawWeb(canvas: Canvas, chart: Chart) {

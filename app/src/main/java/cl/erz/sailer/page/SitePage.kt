@@ -169,8 +169,14 @@ sealed interface Block {
     data class Form(val form: SiteForm) : Block
 }
 
-/** Points along [names], as bars, or as a web with a line per series ([isRadar]). */
-data class Chart(val label: String, val names: List<String>, val series: List<Series>, val isRadar: Boolean = false, val max: Float = 0f)
+/**
+ * Points along [names], as bars, or as a web with a line per series ([isRadar]).
+ * [isHistogram]: how many people got each grade; the last series has the bar the user is in.
+ */
+data class Chart(
+    val label: String, val names: List<String>, val series: List<Series>,
+    val isRadar: Boolean = false, val max: Float = 0f, val isHistogram: Boolean = false,
+)
 
 data class Series(val name: String, val values: List<Float>, val tone: Tone = Tone.NONE)
 

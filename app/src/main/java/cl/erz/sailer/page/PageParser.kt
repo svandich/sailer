@@ -46,6 +46,9 @@ object PageParser {
             body.selectFirst("main.revisar")?.let { return review(it) }
             clean()
             posters?.let(::readPosters)
+            // A pop-up on the site: without the title of a page.
+            val subject = text(body.selectFirst("h3#estadisticas"))
+            val place = if (subject.isEmpty() || place.title.isNotEmpty()) place else place.copy(title = subject)
             walk(body)
             // An open conversation comes inside its forum's list: only it is shown, not what goes around it.
             conversation?.let { return SitePage(url, module, place, emptyList(), emptyList(), it, null, replyForm) }
