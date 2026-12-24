@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.LeadingMarginSpan
 import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Menu
@@ -39,6 +40,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -101,6 +104,8 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
     // The SiteMenu JSON the drawer currently shows, and the job loading its icons.
     private var drawerMenuJson: String? = null
     private var drawerIconsJob: Job? = null
+    // Native pages were seen since the menu was read.
+    private var isMenuStale = false
 
     // The course (or other place) the open page belongs to, and its dropdown.
     private lateinit var sectionSelector: SectionSelector
@@ -230,13 +235,14 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
     private fun canWebViewGoBack() = binding.webView.copyBackForwardList().currentIndex > webHistoryStart
 
     override fun onPageShown(page: SitePage) {
+        isMenuStale = true
         if (!isShowingPage) return
         val shown = page.place.copy(sections = SitePlace.withHistory(page.place.sections, getString(R.string.section_history)))
         place = shown
         supportActionBar?.title = shown.title
         sectionSelector.show(shown)
         // The drawer's row for this course.
-        drawerUrls.entries.firstOrNull { page.url.startsWith(it.value) }?.let { binding.navigationView.setCheckedItem(it.key) }
+        drawerItemFor(page.url)?.let(binding.navigationView::setCheckedItem)
     }
 
     override fun onSessionExpired(url: String) {
@@ -267,6 +273,12 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
             R.string.drawer_open, R.string.drawer_close
         )
         binding.drawerLayout.addDrawerListener(toggle)
+        binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            // Native pages don't bring the menu, and reading them changes its bubbles.
+            override fun onDrawerOpened(drawerView: View) {
+                if (isMenuStale && isUCursosUrl(binding.webView.url.orEmpty())) binding.webView.evaluateJavascript(SiteMenu.REFRESH_JS, null)
+            }
+        })
         toggle.syncState()
 
         // The site's icons keep their own colors; glyphs and the app's own
@@ -307,6 +319,8 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
     private fun onSiteMessage(json: String) {
         if (isLoggingOut) return
         if (json == SiteMenu.REFRESH_FAILED || json == SiteMenu.REFRESH_LOGGED_OUT) {
+            // Not asked for by the user: the menu just stays as it was.
+            if (!binding.drawerSwipe.isRefreshing) return
             binding.drawerSwipe.isRefreshing = false
             if (json == SiteMenu.REFRESH_FAILED) SiteNavigator.say(this, getString(R.string.menu_error_network))
             else (if (isShowingPage) pageHistory.lastOrNull() else binding.webView.url)?.let(::onSessionExpired)
@@ -350,6 +364,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
     /** A menu extracted from the current page (see [SiteMenu.EXTRACT_JS]). */
     private fun onSiteMenu(json: String) {
         binding.drawerSwipe.isRefreshing = false
+        isMenuStale = false
         if (json == drawerMenuJson || isLoggingOut) return
         val site = SiteMenu.parse(json) ?: return
         drawerMenuJson = json
@@ -397,10 +412,27 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         for (section in site?.sections.orEmpty()) {
             val subMenu = menu.addSubMenu(section.title)
             for (row in section.rows) {
+                fun addPlace(place: SiteMenu.Row, item: MenuItem) {
+                    item.isCheckable = true
+                    place.href?.let { drawerUrls[item.itemId] = it.substringBefore('?') }
+                    if (place.isSelected) selected = item
+                }
                 val item = addRow(subMenu, Menu.NONE, row) { row.href?.let(::openSiteUrl) }
-                item.isCheckable = true
-                row.href?.let { drawerUrls[item.itemId] = it.substringBefore('?') }
-                if (row.isSelected) selected = item
+                addPlace(row, item)
+                item.actionView = badgeView(row, if (row.news.isEmpty()) null else fun() {
+                    renderDrawer(site?.toggleNews(section.id))
+                    binding.webView.evaluateJavascript(SiteMenu.toggleNewsJs(section.id), null)
+                })
+                fun addNews(of: SiteMenu.Row) = of.news.forEach { news ->
+                    add(subMenu, Menu.NONE, nestedTitle(news), 0) { news.href?.let(::openSiteUrl) }.actionView = badgeView(news)
+                }
+                if (row.isOpen) addNews(row)
+                for (group in row.groups) {
+                    val groupItem = add(subMenu, Menu.NONE, nestedTitle(group), 0) { group.href?.let(::openSiteUrl) }
+                    addPlace(group, groupItem)
+                    groupItem.actionView = badgeView(group)
+                    if (row.isOpen || row.news.isEmpty()) addNews(group)
+                }
             }
         }
 
@@ -421,7 +453,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         }
         // A refreshed menu comes from the home page, whatever is open.
         val openUrl = if (isShowingPage) pageHistory.lastOrNull() else binding.webView.url
-        val open = drawerUrls.entries.firstOrNull { openUrl?.startsWith(it.value) == true }?.key
+        val open = openUrl?.let(::drawerItemFor)
         (open ?: selected?.itemId)?.let { binding.navigationView.setCheckedItem(it) }
 
         val header = binding.navigationView.getHeaderView(0)
@@ -491,6 +523,29 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
             }
         }
     }
+
+    /** The title of a row that hangs from the one above: indented and smaller. */
+    private fun nestedTitle(row: SiteMenu.Row): CharSequence = SpannableStringBuilder(rowTitle(row)).apply {
+        setSpan(LeadingMarginSpan.Standard(dp(NESTED_INDENT_DP)), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        setSpan(RelativeSizeSpan(0.93f), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+    }
+
+    /** The bubble with how much is unread in [row], if anything; with [onToggle] it's a button of its own. */
+    private fun badgeView(row: SiteMenu.Row, onToggle: (() -> Unit)? = null): View? {
+        if (row.badge.isEmpty()) return null
+        val view = layoutInflater.inflate(R.layout.drawer_badge, binding.navigationView, false)
+        view.findViewById<TextView>(R.id.drawerBadge).text = row.badge
+        view.contentDescription = getString(R.string.menu_unread, row.badge)
+        if (onToggle != null) {
+            view.setOnClickListener { onToggle() }
+            ViewCompat.setStateDescription(view, getString(if (row.isOpen) R.string.menu_unfolded else R.string.menu_folded))
+        } else view.background = null
+        return view
+    }
+
+    /** The row of the place [url] is in: a group's rather than its course's. */
+    private fun drawerItemFor(url: String): Int? =
+        drawerUrls.entries.filter { url.startsWith(it.value) }.maxByOrNull { it.value.length }?.key
 
     private fun openSiteUrl(url: String) {
         if (AttendanceScannerActivity.isScannerUrl(url)) startActivity(AttendanceScannerActivity.intent(this, url))
@@ -958,6 +1013,7 @@ class HomeActivity : SailerActivity(), PageFragment.Host {
         private const val GROUP_TOP = 1
         private const val GROUP_BOTTOM = 2
         private const val ICON_SIZE_DP = 24
+        private const val NESTED_INDENT_DP = 12
         private const val AVATAR_SIZE_DP = 56
         private const val DOODLE_SIZE_DP = 96
 

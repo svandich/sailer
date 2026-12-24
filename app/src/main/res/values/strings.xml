@@ -32,6 +32,9 @@
     <string name="drawer_open">Abrir menú</string>
     <string name="drawer_close">Cerrar menú</string>
     <string name="menu_error_network">No se pudo actualizar el menú. Revisa tu conexión.</string>
+    <string name="menu_unread">%1$s sin leer</string>
+    <string name="menu_folded">Contraído</string>
+    <string name="menu_unfolded">Desplegado</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_schedule">Mi Horario</string>
     <string name="nav_settings">Ajustes</string>

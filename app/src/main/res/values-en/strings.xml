@@ -31,6 +31,9 @@
     <string name="drawer_open">Open menu</string>
     <string name="drawer_close">Close menu</string>
     <string name="menu_error_network">Couldn\'t refresh the menu. Check your connection.</string>
+    <string name="menu_unread">%1$s unread</string>
+    <string name="menu_folded">Collapsed</string>
+    <string name="menu_unfolded">Expanded</string>
     <string name="nav_home">Home</string>
     <string name="nav_schedule">My Schedule</string>
     <string name="nav_settings">Settings</string>

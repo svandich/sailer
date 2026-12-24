@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A drawer row's bubble with how much is unread, in an area big enough to tap. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:minWidth="48dp">
+
+    <TextView
+        android:id="@+id/drawerBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="22dp"
+        android:layout_gravity="center"
+        android:background="@drawable/drawer_badge"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:minWidth="22dp"
+        android:paddingHorizontal="6dp"
+        android:textColor="?attr/sailerOnAccent"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+</FrameLayout>

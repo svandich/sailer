@@ -29,7 +29,8 @@ data class SiteMenu(
         val schedule: String? get() = PERSON.find(href)?.let { "${it.value}horario/" }
     }
 
-    data class Section(val title: String, val rows: List<Row>)
+    /** [id] is the site's name for the list; the semesters of `cursos` share one. */
+    data class Section(val title: String, val rows: List<Row>, val id: String = "")
 
     data class Row(
         val kind: String,
@@ -40,7 +41,20 @@ data class SiteMenu(
         /** [icon] is a white glyph mask, to be tinted like the app's own icons. */
         val isGlyph: Boolean,
         val isSelected: Boolean,
+        /** The bubble with how much is unread ("2", "+99"), empty without one. */
+        val badge: String = "",
+        /** The sections with something unread, each with its own [badge]. */
+        val news: List<Row> = emptyList(),
+        /** Whether [news] are unfolded; the site keeps this per list, see [toggleNewsJs]. */
+        val isOpen: Boolean = false,
+        /** The user's groups in the course. */
+        val groups: List<Row> = emptyList(),
     )
+
+    /** This menu with the [Row.news] of the list [id] folded, or unfolded if they were. */
+    fun toggleNews(id: String) = copy(sections = sections.map { section ->
+        if (section.id != id) section else section.copy(rows = section.rows.map { it.copy(isOpen = !it.isOpen) })
+    })
 
     companion object {
         // Row kinds, as set by EXTRACT_JS.
@@ -63,7 +77,7 @@ data class SiteMenu(
                 sections = o.getJSONArray("sections").let { a ->
                     (0 until a.length()).map { i ->
                         val s = a.getJSONObject(i)
-                        Section(s.getString("title"), s.getJSONArray("rows").rows())
+                        Section(s.getString("title"), s.getJSONArray("rows").rows(), s.optString("id"))
                     }
                 },
             )
@@ -79,6 +93,10 @@ data class SiteMenu(
                 icon = r.optStringOrNull("icon"),
                 isGlyph = r.optBoolean("glyph"),
                 isSelected = r.optBoolean("sel"),
+                badge = r.optString("badge"),
+                news = r.optJSONArray("news")?.rows().orEmpty(),
+                isOpen = r.optBoolean("open"),
+                groups = r.optJSONArray("groups")?.rows().orEmpty(),
             )
         }
 
@@ -141,6 +159,36 @@ data class SiteMenu(
                     if (g) jobs.push(render(g).then(function(d) { r.icon = d; r.glyph = true; }));
                     return r;
                 }
+                // Without the bubble some have inside.
+                function name(el) {
+                    if (!el) return '';
+                    var copy = el.cloneNode(true);
+                    [].forEach.call(copy.querySelectorAll('.nuevo'), function(n) { n.remove(); });
+                    return text(copy);
+                }
+                // An <li>'s link, its bubble (a link of its own, or a span) and the lists hanging from it.
+                function item(li) {
+                    var a = li.querySelector(':scope > a:not(.nuevo)');
+                    if (!a) return null;
+                    var h = a.querySelector('h1');
+                    // A favorite of a section that's gone links to "?source=favs", that is, to any page it's on.
+                    var dead = /^\?/.test(a.getAttribute('href') || '');
+                    var news = li.querySelector(':scope > ul.nuevos');
+                    return row('link', text(h && h.querySelector('span:not(.nuevo)')) || name(h) || name(a), dead ? null : a.href, null, h && h.querySelector('img'), {
+                        sub: text(a.querySelector('h2')),
+                        sel: li.classList.contains('sel'),
+                        badge: text(li.querySelector(':scope > .nuevo') || a.querySelector('.nuevo')),
+                        open: !!news && news.classList.contains('active'),
+                        news: [].map.call(news ? news.querySelectorAll(':scope > li > a') : [], function(n) {
+                            // Either "Foro (6)" or "Foro <span>6</span>".
+                            var count = text(n.querySelector('.nuevo')), label = name(n);
+                            var both = !count && /^(.*\S) ?\((\+?\d+)\)$/.exec(label);
+                            return row('link', both ? both[1] : label, n.href, null, null, { badge: both ? both[2] : count });
+                        }),
+                        groups: items(li.querySelectorAll(':scope > .grupos > ul > li'))
+                    });
+                }
+                function items(lis) { return [].map.call(lis, item).filter(Boolean); }
                 var out = { user: null, actions: [], sections: [], doodle: null };
                 var dd = document.getElementById('doodle');
                 var drawing = dd && /url\(["']?([^"')]+)/.exec(getComputedStyle(dd).backgroundImage);
@@ -160,15 +208,11 @@ data class SiteMenu(
                     var section = null;
                     [].forEach.call(d.children, function(c) {
                         if (c.tagName === 'H1') {
-                            section = { title: text(c), rows: [] };
+                            section = { id: d.id, title: name(c), rows: [] };
                             out.sections.push(section);
                         } else if (c.tagName === 'UL') {
-                            if (!section) out.sections.push(section = { title: '', rows: [] });
-                            [].forEach.call(c.querySelectorAll(':scope > li > a'), function(a) {
-                                var h = a.querySelector('h1');
-                                section.rows.push(row('link', text(h && h.querySelector('span')) || text(h), a.href, null, h && h.querySelector('img'),
-                                    { sub: text(a.querySelector('h2')), sel: a.parentNode.classList.contains('sel') }));
-                            });
+                            if (!section) out.sections.push(section = { id: d.id, title: '', rows: [] });
+                            section.rows = section.rows.concat(items(c.querySelectorAll(':scope > li')));
                         }
                     });
                 });
@@ -176,6 +220,9 @@ data class SiteMenu(
                 Promise.all(jobs).then(function() { sailerBridge.postMessage(JSON.stringify(out)); });
             })();
         """
+
+        /** Folds or unfolds a list's news on the site too, as its bubbles do, and reads the menu again. */
+        fun toggleNewsJs(id: String) = "if (window.kernel) { kernel.badgeToggle(${JSONObject.quote(id)}); $EXTRACT_JS }"
 
         /** What [REFRESH_JS] posts instead of a menu when it can't get one. */
         const val REFRESH_FAILED = "menu:failed"
