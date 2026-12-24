@@ -170,7 +170,7 @@ and re-applies any mismatch through the site's own switch URLs
 cookies and starts a new server session, which resets both on the site.
 
 A theme (`AppTheme`) is a style (`Theme.Sailer` for Ralsei,
-`Theme.Sailer.UCursos`, `Theme.Sailer.Classic`); `ThemeMode` is the night mode. `SailerActivity` sets the style and
+`Theme.Sailer.UCursos`, `Theme.Sailer.Classic`, `Theme.Sailer.Cobalt2`); `ThemeMode` is the night mode. `SailerActivity` sets the style and
 recreates screens left open behind Ajustes when it changes; AppCompat handles
 the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
 matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,

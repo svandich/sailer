@@ -67,6 +67,29 @@
     <color name="ucursos_onAccent">#000000</color>
     <color name="ucursos_accentText">#7DBB3E</color>
 
+    <!-- The Cobalt2 theme: Wes Bos's editor theme (values-night). It has no light
+         version, this one is ours, from the same blues and yellow. -->
+    <color name="cobalt2_colorPrimary">#0050A4</color>
+    <color name="cobalt2_onPrimary">#FFFFFF</color>
+    <color name="cobalt2_toolbar">#193549</color>
+    <color name="cobalt2_onToolbar">#FFFFFF</color>
+    <color name="cobalt2_statusBar">#122738</color>
+    <color name="cobalt2_colorAccent">#FFC600</color>
+    <color name="cobalt2_onAccent">#000000</color>
+    <color name="cobalt2_accentText">#8A6500</color>
+    <color name="cobalt2_background">#FFFFFF</color>
+    <color name="cobalt2_surface">#F1F6FA</color>
+    <color name="cobalt2_onSurface">#122738</color>
+    <color name="cobalt2_onSurfaceMuted">#52687A</color>
+    <color name="cobalt2_divider">#D3DFE8</color>
+    <color name="cobalt2_stripe">#0A000000</color>
+    <color name="cobalt2_warnContainer">#FFF4C2</color>
+    <color name="cobalt2_onWarnContainer">#7A5D00</color>
+    <color name="cobalt2_now">#FF0088</color>
+    <color name="cobalt2_errorText">#A22929</color>
+    <color name="cobalt2_okText">#1E7D00</color>
+    <color name="cobalt2_infoText">#0050A4</color>
+
     <!-- AttendanceScannerActivity: always dark, over the camera. -->
     <color name="scannerScrim">#66000000</color>
     <color name="scannerSheet">#E6101416</color>

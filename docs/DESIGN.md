@@ -91,7 +91,7 @@ resource doesn't follow the chosen theme.
 
 ### Themes
 
-The app has three sets of colors, each light and dark. Ajustes has a selector
+The app has four sets of colors, each light and dark. Ajustes has a selector
 for the theme and one for the mode (light, dark, as the system):
 
 - **Ralsei**, the default (in dark): the roles above.
@@ -99,6 +99,8 @@ for the theme and one for the mode (light, dark, as the system):
   `focus-dark` stylesheets (`classic_*` in `colors.xml`).
 - **UCursos+**: our own version of Classic: a brighter red, with green on cream
   in light and blue in dark (`ucursos_*`).
+- **Cobalt2**: Wes Bos's [editor theme](https://github.com/wesbos/cobalt2-vscode):
+  yellow on deep blue.
 
 | Role | Classic Light | Classic Dark | On the site |
 |---|---|---|---|
@@ -122,6 +124,25 @@ What UCursos+ changes:
 | background / surface | `#FFFBEB` / `#FDF6DD` | as Classic |
 | primary | `#72C247`, white text | `#73ADE8`, black text |
 | accentText | `#7DBB3E` | `#70AEFF` |
+
+Cobalt2 (`cobalt2_*`), dark from its `theme/cobalt2.json`; the light one is ours:
+
+| Role | Cobalt2 Light | Cobalt2 Dark | In the editor |
+|---|---|---|---|
+| toolbar | `#193549` | `#122738` | activity bar, tabs |
+| status bar | `#122738` | `#15232D` | title bar |
+| primary, white text | `#0050A4` | `#0088FF` | buttons, links |
+| accent, black text | `#FFC600` | `#FFC600` | badges, active tab |
+| accentText | `#8A6500` | `#FFC600` | active tab |
+| background | `#FFFFFF` | `#193549` | editor |
+| surface | `#F1F6FA` | `#15232D` | side bar, widgets |
+| onSurface | `#122738` | `#FFFFFF` | text |
+| onSurfaceMuted | `#52687A` | `#AAAAAA` | muted text |
+| divider | `#D3DFE8` | `#234E6D` | current line border |
+| ok | `#1E7D00` | `#3AD900` | green |
+| wrong | `#A22929` | `#FF628C` | red |
+| info | `#0050A4` | `#9EFFFF` | cyan |
+| now | `#FF0088` | `#FF628C` | red |
 
 The status bar is a darker shade of the toolbar. The launcher icon and the
 logo don't change with the theme.

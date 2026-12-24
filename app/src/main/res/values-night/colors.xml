@@ -53,6 +53,28 @@
     <color name="ucursos_onAccent">#000000</color>
     <color name="ucursos_accentText">#70AEFF</color>
 
+    <!-- From github.com/wesbos/cobalt2-vscode, theme/cobalt2.json. -->
+    <color name="cobalt2_colorPrimary">#0088FF</color>
+    <color name="cobalt2_onPrimary">#FFFFFF</color>
+    <color name="cobalt2_toolbar">#122738</color>
+    <color name="cobalt2_onToolbar">#FFFFFF</color>
+    <color name="cobalt2_statusBar">#15232D</color>
+    <color name="cobalt2_colorAccent">#FFC600</color>
+    <color name="cobalt2_onAccent">#000000</color>
+    <color name="cobalt2_accentText">#FFC600</color>
+    <color name="cobalt2_background">#193549</color>
+    <color name="cobalt2_surface">#15232D</color>
+    <color name="cobalt2_onSurface">#FFFFFF</color>
+    <color name="cobalt2_onSurfaceMuted">#AAAAAA</color>
+    <color name="cobalt2_divider">#234E6D</color>
+    <color name="cobalt2_stripe">#0DFFFFFF</color>
+    <color name="cobalt2_warnContainer">#535937</color>
+    <color name="cobalt2_onWarnContainer">#FFEE80</color>
+    <color name="cobalt2_now">#FF628C</color>
+    <color name="cobalt2_errorText">#FF628C</color>
+    <color name="cobalt2_okText">#3AD900</color>
+    <color name="cobalt2_infoText">#9EFFFF</color>
+
     <!-- Charts, in every theme: picked so that no two look alike, also to the colour blind. -->
     <color name="chartNone">#8A8A8A</color>
     <color name="chartOk">#2BB673</color>

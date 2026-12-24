@@ -73,6 +73,38 @@
         <item name="sailerAccentText">@color/ucursos_accentText</item>
     </style>
 
+    <!-- Cobalt2, the editor theme by Wes Bos: blue buttons, yellow highlights. -->
+    <style name="Theme.Sailer.Cobalt2">
+        <item name="colorPrimary">@color/cobalt2_colorPrimary</item>
+        <item name="colorOnPrimary">@color/cobalt2_onPrimary</item>
+        <item name="colorPrimaryDark">@color/cobalt2_statusBar</item>
+        <item name="colorAccent">@color/cobalt2_colorAccent</item>
+        <item name="android:windowBackground">@color/cobalt2_background</item>
+        <item name="android:statusBarColor">@color/cobalt2_statusBar</item>
+        <item name="sailerToolbar">@color/cobalt2_toolbar</item>
+        <item name="sailerOnToolbar">@color/cobalt2_onToolbar</item>
+        <item name="sailerSurface">@color/cobalt2_surface</item>
+        <item name="sailerOnSurface">@color/cobalt2_onSurface</item>
+        <item name="sailerOnSurfaceMuted">@color/cobalt2_onSurfaceMuted</item>
+        <item name="sailerOnAccent">@color/cobalt2_onAccent</item>
+        <item name="sailerAccentText">@color/cobalt2_accentText</item>
+        <item name="sailerDivider">@color/cobalt2_divider</item>
+        <item name="sailerStripe">@color/cobalt2_stripe</item>
+        <item name="sailerWarnContainer">@color/cobalt2_warnContainer</item>
+        <item name="sailerOnWarnContainer">@color/cobalt2_onWarnContainer</item>
+        <item name="sailerNow">@color/cobalt2_now</item>
+        <item name="sailerOk">@color/cobalt2_okText</item>
+        <item name="sailerWrong">@color/cobalt2_errorText</item>
+        <item name="sailerInfo">@color/cobalt2_infoText</item>
+        <item name="colorSurface">@color/cobalt2_surface</item>
+        <item name="colorOnSurface">@color/cobalt2_onSurface</item>
+        <!-- Dialogs and pop-up menus, gray otherwise. -->
+        <item name="colorBackgroundFloating">@color/cobalt2_surface</item>
+        <item name="android:colorBackgroundFloating">@color/cobalt2_surface</item>
+        <!-- Flat surfaces: the overlay would gray the blue. -->
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
     <!-- SettingsActivity: the preference headings are written in colorAccent. -->
     <style name="ThemeOverlay.Sailer.Preferences" parent="">
         <item name="colorAccent">?attr/sailerAccentText</item>

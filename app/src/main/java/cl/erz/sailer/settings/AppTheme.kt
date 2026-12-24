@@ -10,7 +10,10 @@ enum class AppTheme(val id: String, @StyleRes val style: Int) {
     UCURSOS("ucursos", R.style.Theme_Sailer_UCursos),
 
     /** The colors of the webpage. */
-    CLASSIC("classic", R.style.Theme_Sailer_Classic);
+    CLASSIC("classic", R.style.Theme_Sailer_Classic),
+
+    /** Wes Bos's editor theme. */
+    COBALT2("cobalt2", R.style.Theme_Sailer_Cobalt2);
 
     companion object {
         val DEFAULT = RALSEI

@@ -37,8 +37,8 @@ has none opens in the real site, so nothing is missing.
 - **Your courses one tap away.** A side menu with your schedule, favorites, this
   semester's courses, communities and institutions, and U-Cursos's doodle on
   special days.
-- **Your theme and language.** Ralsei, UCursos+ or Classic (the colors of the
-  website), each light or dark; Spanish or English. Kept even after you sign out.
+- **Your theme and language.** Ralsei, UCursos+, Classic (the colors of the
+  website) or Cobalt2, each light or dark; Spanish or English. Kept even after you sign out.
 
 ## Install
 
