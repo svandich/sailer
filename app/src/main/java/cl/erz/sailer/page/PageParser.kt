@@ -37,10 +37,11 @@ object PageParser {
 
         fun read(): SitePage {
             val posters = POSTERS.findAll(body.html()).toList().lastOrNull()?.groupValues?.get(1)
+            val pdf = body.selectFirst("object[type=application/pdf][data]")?.absUrl("data").orEmpty()
             clean()
             posters?.let(::readPosters)
             walk(body)
-            return SitePage(url, module, place, tabs, actions, profile(tidy(blocks)), next, replyForm)
+            return SitePage(url, module, place, tabs, actions, preview(profile(tidy(blocks)), pdf), next, replyForm)
         }
 
         // --- Cleaning ---
@@ -60,6 +61,14 @@ object PageParser {
                 val src = e.absUrl("src")
                 if (src.isEmpty()) e.remove() else e.replaceWith(Element("a").attr("href", src).text(src.substringBefore('?')))
             }
+        }
+
+        /** The PDF's preview goes under the file's title. */
+        private fun preview(blocks: List<Block>, pdf: String): List<Block> {
+            if (!SiteRoutes.isSite(pdf)) return blocks
+            val at = blocks.indexOfFirst { it is Block.Post && it.id == HEADER_ID }
+            val name = (blocks.getOrNull(at) as? Block.Post)?.title.orEmpty()
+            return blocks.take(at + 1) + Block.Preview(pdf, name) + blocks.drop(at + 1)
         }
 
         /** On someone's page, their photo and the details after it as one. */

@@ -31,6 +31,7 @@ import cl.erz.sailer.page.Switch
 import cl.erz.sailer.page.Tone
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.ui.theme.Palette
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.chip.ChipGroup
@@ -143,6 +144,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         is Block.Empty -> TYPE_EMPTY
         is Block.Field -> TYPE_FIELD
         is Block.Profile -> TYPE_PROFILE
+        is Block.Preview -> TYPE_PREVIEW
         is Block.Bar -> TYPE_BAR
         is Block.Photos -> TYPE_PHOTOS
         is Block.Switches -> TYPE_SWITCHES
@@ -158,6 +160,19 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             TYPE_ITEM -> inflater.inflate(R.layout.item_page_row, parent, false)
             TYPE_POST -> inflater.inflate(R.layout.item_page_post, parent, false)
             TYPE_PROFILE -> inflater.inflate(R.layout.item_page_profile, parent, false)
+            TYPE_PREVIEW -> FrameLayout(context).apply {
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    setText(R.string.pdf_preview)
+                    isAllCaps = false
+                    letterSpacing = 0f
+                    minHeight = dp(48)
+                    setIconResource(R.drawable.ic_visibility)
+                    iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                    setTextColor(palette.accentText)
+                    iconTint = android.content.res.ColorStateList.valueOf(palette.accentText)
+                }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
             TYPE_LOADING -> FrameLayout(context).apply {
                 addView(ProgressBar(context), FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
                 setPadding(0, dp(16), 0, dp(16))
@@ -214,6 +229,9 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Empty -> (view as TextView).text = block.text
             is Block.Field -> bindField(view as LinearLayout, block)
             is Block.Profile -> bindProfile(view, block)
+            is Block.Preview -> (view as ViewGroup).getChildAt(0).setOnClickListener {
+                it.context.startActivity(PdfActivity.intent(it.context, block.url, block.name))
+            }
             is Block.Bar -> bindBar(view as LinearLayout, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
@@ -598,6 +616,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         const val TYPE_SEARCH = 11
         const val TYPE_FORM = 12
         const val TYPE_PROFILE = 13
+        const val TYPE_PREVIEW = 14
         const val PHOTO_PX = 600
         const val DOT_DP = 8
     }

@@ -174,6 +174,16 @@ class PageParserTest {
         assertEquals(SiteForm.Option("a", "Apellidos", "Social"), (form.fields[5] as SiteForm.Choice).options.single())
     }
 
+    @Test fun pdfsHaveAPreview() {
+        fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
+            <object type="application/pdf" data="$data"></object></div></div>
+            <table class="form"><tbody><tr><th>Autor</th><td>Ana</td></tr></tbody></table>""", "material_docente/detalle?id=1", "material_docente").blocks
+        val shown = blocks("bajar?id=1")
+        assertEquals(Block.Preview("${course}material_docente/bajar?id=1", "Tarea 1.pdf"), shown[1])
+        assertEquals("Autor", (shown[2] as Block.Field).label)
+        assertTrue(blocks("https://otro.cl/a.pdf").none { it is Block.Preview })
+    }
+
     @Test fun frontPageNewsAreCompleted() {
         val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
         val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")

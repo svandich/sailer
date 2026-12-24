@@ -105,6 +105,9 @@ sealed interface Block {
     /** Who someone is: their photo and name, with what they tell about themselves. */
     data class Profile(val person: Person, val fields: List<Field>) : Block
 
+    /** A PDF the site shows within the page, without downloading it. */
+    data class Preview(val url: String, val name: String) : Block
+
     /** A poll option's share of the votes. */
     data class Bar(val label: String, val value: String, val percent: Float, val tone: Tone) : Block
 

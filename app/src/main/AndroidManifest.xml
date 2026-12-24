@@ -89,6 +89,12 @@
             android:exported="false"
             android:theme="@style/Theme.Sailer" />
 
+        <activity
+            android:name=".ui.page.PdfActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.Sailer" />
+
         <!-- Lets other apps open a downloaded file (Android 9 and older). -->
         <provider
             android:name="androidx.core.content.FileProvider"

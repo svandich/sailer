@@ -117,6 +117,9 @@
     <string name="page_star_add">Agregar a Estrellas</string>
     <string name="page_star_remove">Quitar de Estrellas</string>
     <string name="page_unread">Sin leer: %1$s</string>
+    <string name="pdf_preview">Vista previa</string>
+    <string name="pdf_page">Página %1$d de %2$d</string>
+    <string name="pdf_unreadable">No se puede mostrar este PDF: puede tener contraseña o estar dañado. Prueba descargándolo.</string>
     <string name="page_photo">Foto</string>
     <string name="page_photo_of">Foto de %1$s</string>
     <string name="page_filter">Buscar en la lista</string>
