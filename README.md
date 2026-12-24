@@ -49,6 +49,8 @@ Requires Android 7.0 or newer.
 - Your password is only ever sent to u-cursos.cl, over HTTPS, through the
   site's own sign-in form.
 - No analytics, ads or trackers. Sailer has no servers of its own.
+- The site's own trackers are blocked too: Google Analytics, and the counter
+  that tells it who's online.
 - Certificate errors are never ignored.
 - Signing out from the menu (Salir) deletes your saved credentials. Your
   theme and language settings stay on the phone.

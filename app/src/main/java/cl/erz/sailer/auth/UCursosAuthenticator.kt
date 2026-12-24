@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import cl.erz.sailer.site.Trackers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -83,7 +84,7 @@ class UCursosAuthenticator(private val webView: WebView) {
 
     private suspend fun loadAndAwait(url: String): Boolean {
         val deferred = CompletableDeferred<Unit>()
-        webView.webViewClient = object : WebViewClient() {
+        webView.webViewClient = object : Trackers.Client() {
             override fun onPageFinished(view: WebView, finishedUrl: String) {
                 if (!deferred.isCompleted) deferred.complete(Unit)
             }
@@ -147,7 +148,7 @@ class UCursosAuthenticator(private val webView: WebView) {
         delay(SETTLE_DELAY_MS)
     }
 
-    private fun errorWatchingClient(): WebViewClient = object : WebViewClient() {
+    private fun errorWatchingClient(): WebViewClient = object : Trackers.Client() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (request.isForMainFrame) mainFrameErrorSeen = true
         }

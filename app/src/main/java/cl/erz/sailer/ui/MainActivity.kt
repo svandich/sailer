@@ -60,6 +60,7 @@ import cl.erz.sailer.settings.AppSettings
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.site.SiteMenu
 import cl.erz.sailer.site.SitePlace
+import cl.erz.sailer.site.Trackers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -567,6 +568,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         CookieManager.getInstance().setAcceptCookie(true)
+        Trackers.keepOut(webView, SITE_ORIGINS)
         webView.webViewClient = mainWebViewClient()
         webView.webChromeClient = pageChromeClient
 
@@ -585,7 +587,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         }
     }
 
-    private fun mainWebViewClient(): WebViewClient = object : WebViewClient() {
+    private fun mainWebViewClient(): WebViewClient = object : Trackers.Client() {
         // The attendance page's "Comenzar!" opens the native QR scanner
         // instead of the site's in-page one, and calendar views (Horario, a
         // course's Calendario) open natively too.

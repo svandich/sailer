@@ -22,7 +22,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -57,6 +56,7 @@ import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityAttendanceScannerBinding
 import cl.erz.sailer.databinding.ItemScannedStudentBinding
 import cl.erz.sailer.site.SiteIcons
+import cl.erz.sailer.site.Trackers
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -204,7 +204,8 @@ class AttendanceScannerActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(page, false)
         // No WebChromeClient: the page's own web scanner asks for the camera
         // too, and without one that request is simply denied.
-        page.webViewClient = object : WebViewClient() {
+        // Nobody could check whether taking attendance needs the socket.
+        page.webViewClient = object : Trackers.Client(allowsPresence = true) {
             override fun onPageFinished(view: WebView, url: String) {
                 if (pageReady || pageFailed) return
                 lifecycleScope.launch {
