@@ -123,7 +123,7 @@ object SiteIcons {
     private fun isSvg(bytes: ByteArray) = String(bytes, 0, minOf(bytes.size, 512)).trimStart().startsWith("<")
 
     private fun renderSvg(bytes: ByteArray, sizePx: Int): Bitmap {
-        val svg = SVG.getFromInputStream(bytes.inputStream())
+        val svg = SVG.getFromString(SvgText.spellOut(String(bytes)))
         if (svg.documentViewBox == null && svg.documentWidth > 0 && svg.documentHeight > 0) {
             svg.setDocumentViewBox(0f, 0f, svg.documentWidth, svg.documentHeight)
         }
