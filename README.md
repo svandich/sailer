@@ -5,8 +5,8 @@
 # Sailer
 
 An Android app for [U-Cursos](https://www.u-cursos.cl), Universidad de
-Chile's course platform. Sailer shows the real U-Cursos site, so nothing is
-missing, and adds what a phone needs on top.
+Chile's course platform. Sailer shows its sections as native screens; what
+has none opens in the real site, so nothing is missing.
 
 **Website:** [sailer.erz.cl](https://sailer.erz.cl)
 
@@ -17,8 +17,13 @@ missing, and adds what a phone needs on top.
 - **Encrypted credentials.** Your password is stored with AES-256 and an
   Android Keystore key that never leaves your phone. It isn't included in
   backups.
+- **Native sections.** Forum, grades, material, assignments, mail, polls,
+  news and the rest, sized for a phone, with search, stars and downloads.
+  Switch between a course's sections from the top bar.
+- **Native forms.** Write messages, mails and events with your phone's own
+  date, time and file pickers.
 - **Native calendar.** Your schedule (Horario) and every course's calendar
-  as Summary, Agenda, Day, Week and Month views sized for a phone, with
+  as Summary, Agenda, Day, 3-day, Week and Month views sized for a phone, with
   holidays.
 - **QR attendance.** For whoever takes the roll: a full-screen scanner that
   checks students in instantly.

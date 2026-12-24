@@ -8,8 +8,9 @@ Sailer is a from-scratch Android client for [u-cursos.cl](https://www.u-cursos.c
 
 ## Scope
 
-Sailer does **not** reimplement u-cursos.cl's features natively — it hosts
-the real site in a `WebView`. What Sailer adds on top:
+Sailer draws u-cursos.cl's pages natively, reading the site's own HTML with
+the session of its `WebView`; whatever has no native version opens in that
+`WebView`. The parts:
 
 - **Its own native login screen** instead of showing u-cursos.cl's login
   page directly.
@@ -18,11 +19,36 @@ the real site in a `WebView`. What Sailer adds on top:
   password every time they open the app.
 - **A native calendar** (`ui/CalendarActivity`) for the site's Horario
   (`/usuario/<id>/horario/`) and every course's Calendario tab: Resumen,
-  Agenda, Día, Semana and Mes sized to the phone (the site's week table is
+  Agenda, Día, 3 Días, Semana and Mes sized to the phone (the site's week table is
   wider than the screen), built from the calendar's own iCal export plus its
-  month page for holidays (`calendar/CalendarRepository.kt`). Pages without
-  a native version (Agregar Evento, Configuración, Coordinador) still open in
-  the WebView.
+  month page for holidays (`calendar/CalendarRepository.kt`). Configuración
+  and Coordinador still open in the WebView.
+- **Native pages** (`page/`, `ui/page/`) for every other section, see below.
+
+## Native pages
+
+1. `page/SiteRoutes.kt` decides by URL whether a page is native, a download,
+   or left to the WebView (answering surveys, joining a community, tagging
+   photos, taking attendance).
+2. `page/SiteClient.kt` fetches it with the WebView's cookies.
+3. `page/PageParser.kt` turns the HTML into a `SitePage`: a list of `Block`s
+   (rows, posts, fields, bars, photos, forms...). It goes by the site's shared
+   markup, not by section, so a new section usually needs nothing new.
+   A page where it recognises nothing opens in the WebView.
+4. `ui/page/PageFragment.kt` shows it, inside `MainActivity` or
+   `PageActivity`; `PageAdapter` draws the blocks.
+
+Forms: `FormReader` reads them into a `SiteForm`, `FormState` holds what's
+filled in, the site's rules (what shows when, what's required) and what gets
+sent, and `ui/page/FormView` draws them. Dates are sent as the epoch seconds of
+midnight in Chile. A form with an input that isn't understood, or a rich text
+with formatting the app would lose, opens in the WebView instead.
+
+On/off switches are only native in Mis Canales. Elsewhere they publish or hide
+things for everyone, so they're left to the site.
+
+Tests (`./gradlew testDebugUnitTest`) use the site's markup with made-up
+content. Never add real pages: they carry people's data.
 
 ## How login works
 
@@ -107,16 +133,20 @@ app/src/main/java/cl/erz/sailer/
     UCursosAuthenticator.kt   - drives the real login page through a WebView
     LoginResult.kt            - Success / InvalidCredentials / NetworkError / Unexpected
   calendar/                   - iCal + month-page loading, event model, event colors
+  page/                       - the site's pages and forms: fetching, reading, routes, downloads
   settings/
     AppSettings.kt            - language/theme choices, applied natively and to the site
   site/
     SiteMenu.kt               - reads the site's side menu into the native drawer
-    SiteIcons.kt              - loads and caches the menu's icons
+    SiteIcons.kt              - loads and caches icons, avatars and photos
+    SitePlace.kt              - a course's name and sections
   ui/
     LoginActivity.kt          - native login form
     MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
     SettingsActivity.kt       - language/theme preferences (opened from the drawer)
     AboutActivity.kt          - version and the site's legal links
+    SectionSelector.kt        - the section menu in the top bar
+    page/                     - native pages, forms and the photo viewer
     CalendarActivity.kt       - native Horario / course Calendario (+ ui/calendar/ views)
     AttendanceScannerActivity.kt - QR attendance scanner
     theme/Palette.kt          - every color native drawing uses (see DESIGN.md)
