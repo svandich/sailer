@@ -530,16 +530,15 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         sheet.show()
     }
 
-    override fun onMorePeople(field: Block.Field) {
-        val more = field.more ?: return
+    override fun onPeople(label: String, url: String) {
         if (peopleJob?.isActive == true) return
         peopleJob = viewLifecycleOwner.lifecycleScope.launch {
             binding?.swipe?.isRefreshing = true
             try {
-                val loaded = client.page(more.url)
+                val loaded = client.page(url)
                 val people = withContext(Dispatchers.Default) { PageParser.people(loaded.html, loaded.url) }
                 if (people.isEmpty()) throw IOException("no people")
-                showPeople(field.label, people)
+                showPeople(label, people)
             } catch (e: IOException) {
                 SiteNavigator.say(activity, getString(if (e is SiteClient.NotLoggedInException) R.string.page_error_session else R.string.page_error_network))
             } finally {

@@ -199,6 +199,16 @@ class PageParserTest {
         assertEquals(listOf(Person("Ana", "https://www.u-cursos.cl/a.jpg", null, Role("Estudiante", icon)), Person("Beto", "https://www.u-cursos.cl/b.jpg", null)), all)
     }
 
+    @Test fun mailsTellWhoReadThem() {
+        val mail = """<div class="msg" id="7"><div class="autor"><h1>Ana</h1></div><div class="texto"><span class="ta">Hola</span></div>
+            <div class="lect"><a class="lecturas" href="javascript:lecturas( 7 );void(0)">74</a><div class="lista" id="l7"></div></div></div>"""
+        val script = """<script>function lecturas( id ) { o.html( '' );
+            quickAjax( '${course}correo/detalle?accion=lecturas&id=1&id_mensaje='+id, function( txt ) { o.html( txt ); } ); }</script>"""
+        fun pill(body: String) = (page(body, "correo/detalle?id=1", "correo").blocks.single() as Block.Post).pills.single()
+        assertEquals(Pill("👁 74", people = "${course}correo/detalle?accion=lecturas&id=1&id_mensaje=7"), pill(mail + script))
+        assertEquals(Pill("👁 74"), pill(mail))
+    }
+
     @Test fun pdfsHaveAPreview() {
         fun blocks(data: String) = page("""<div class="objeto"><h1>Tarea 1.pdf</h1></div><div class="streaming no-movil"><div>
             <object type="application/pdf" data="$data"></object></div></div>

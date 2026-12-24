@@ -53,7 +53,8 @@ data class Role(val name: String, val icon: String)
 
 enum class Tone { NONE, OK, WARN, WRONG, INFO }
 
-data class Pill(val text: String, val tone: Tone = Tone.NONE)
+/** With [people], the address that answers with who it counts (see [PageParser.people]). */
+data class Pill(val text: String, val tone: Tone = Tone.NONE, val people: String? = null)
 
 /** A table column's value in a row. */
 data class Cell(val label: String, val text: String, val tone: Tone = Tone.NONE)

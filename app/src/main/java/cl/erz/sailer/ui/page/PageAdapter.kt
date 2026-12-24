@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -54,8 +55,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         fun onStar(star: Star, result: (Star?) -> Unit)
         fun onSwitch(switch: Switch, result: (Boolean) -> Unit)
         fun onReply(post: Block.Post)
-        /** Shows everyone in a field that only lists the first few. */
-        fun onMorePeople(field: Block.Field)
+        /** Shows everyone in the list [url] answers with. */
+        fun onPeople(label: String, url: String)
         /** The page's form; always the same view, which keeps what was typed. */
         fun formView(block: Block.Form): View
         /** Shows [url] here instead of this page: a filter, a search. */
@@ -426,6 +427,18 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
                 setTextColor(color)
                 background = rounded(palette.withAlpha(if (pill.tone == Tone.NONE) palette.onSurface else color, 0.10f), 10f)
                 setPadding(dp(8), dp(2), dp(8), dp(3))
+                if (pill.people != null) {
+                    // It opens something: larger, and in the links' colour.
+                    textSize = 14f
+                    gravity = Gravity.CENTER
+                    minHeight = dp(36)
+                    setPadding(dp(14), 0, dp(14), 0)
+                    setTextColor(palette.accentText)
+                    val shape = rounded(palette.withAlpha(palette.onSurface, 0.10f), 18f)
+                    background = RippleDrawable(ColorStateList.valueOf(palette.withAlpha(palette.accentText, 0.24f)), shape, null)
+                    contentDescription = "${context.getString(R.string.page_readers)}: ${pill.text.filter(Char::isDigit)}"
+                    setOnClickListener { listener.onPeople(context.getString(R.string.page_readers), pill.people) }
+                }
             })
         }
     }
@@ -526,7 +539,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             minHeight = dp(48)
             setTextColor(palette.accentText)
             setBackgroundResource(android.util.TypedValue().also { context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
-            setOnClickListener { listener.onMorePeople(block) }
+            setOnClickListener { listener.onPeople(block.label, block.more.url) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             // Tall enough to tap, without leaving a gap below the text.
             bottomMargin = -view.paddingBottom

@@ -28,6 +28,8 @@ object PageParser {
         // The site's own name for it: `<div id="body" class="ucursos foro focus-dark">`.
         private val module = body.classNames().firstOrNull { it != "ucursos" && !it.startsWith("focus") && !it.startsWith("classic") }.orEmpty()
         private val place = place(doc)
+        // Who has read a mail: the address is in a script, to be ended with the message's id.
+        private val readers = doc.select("script").firstNotNullOfOrNull { READERS.find(it.data())?.groupValues?.get(1) }
 
         private val tabs = mutableListOf<Tab>()
         private val actions = mutableListOf<Link>()
@@ -546,7 +548,10 @@ object PageParser {
                 person = author?.let(::person) ?: author?.let { Person(text(it.selectFirst("h1")), null, null) },
                 date = text(author?.selectFirst("h2")),
                 html = content.selectFirst(".ta")?.let(::richHtml) ?: richHtml(content),
-                pills = listOfNotNull(text(e.selectFirst("a.lecturas")).takeIf { it.isNotEmpty() }?.let { Pill("👁 $it") }),
+                pills = listOfNotNull(e.selectFirst("a.lecturas")?.takeIf { text(it).isNotEmpty() }?.let { a ->
+                    val message = READERS_OF.find(a.attr("href"))?.groupValues?.get(1)
+                    Pill("👁 ${text(a)}", people = if (readers == null || message == null) null else resolve(a, readers + message))
+                }),
                 links = e.select("ul.opciones a[href]").filter { !isScript(it) && !it.hasClass("toggleable") }.map { Link(text(it), it.absUrl("href")) },
             )
         }
@@ -634,7 +639,7 @@ object PageParser {
         return "$name $year"
     }
 
-    /** Everyone in the list that [Block.Field.more] answers with. */
+    /** Everyone in the list that [Block.Field.more] or [Pill.people] answers with. */
     fun people(html: String, url: String): List<Person> = Reader(Jsoup.parse(html, url), url).people()
 
     /** The star the site answers with after changing one. */
@@ -729,6 +734,8 @@ object PageParser {
     // The first argument of the site's quickAjax('...') / sendStatus('...') links.
     private val SCRIPT_URL = Regex("(?:quickAjax|sendStatus)\\(\\s*'([^']+)'")
     // A forum message's own page (`foro/o/<id>` redirects here).
+    private val READERS = Regex("function lecturas\\(.*?quickAjax\\(\\s*'([^']+)'\\s*\\+", RegexOption.DOT_MATCHES_ALL)
+    private val READERS_OF = Regex("lecturas\\(\\s*(\\d+)")
     private val ROLE_CLASS = Regex("^cargo-([a-z0-9_]+)$")
     private val OPEN_THREAD = Regex("[?&]id_mensaje=(\\d+)")
     private val POSTERS = Regex("appendAfiches\\(\\s*(\\[.*?\\])\\s*\\);", RegexOption.DOT_MATCHES_ALL)
