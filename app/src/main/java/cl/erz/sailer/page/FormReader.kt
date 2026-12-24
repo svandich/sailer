@@ -1,0 +1,146 @@
+package cl.erz.sailer.page
+
+import cl.erz.sailer.page.PageParser.richHtml
+import cl.erz.sailer.page.PageParser.text
+import cl.erz.sailer.page.SiteForm.Check
+import cl.erz.sailer.page.SiteForm.Choice
+import cl.erz.sailer.page.SiteForm.Hidden
+import cl.erz.sailer.page.SiteForm.Info
+import cl.erz.sailer.page.SiteForm.Option
+import cl.erz.sailer.page.SiteForm.Recipient
+import cl.erz.sailer.page.SiteForm.Recipients
+import cl.erz.sailer.page.SiteForm.Section
+import cl.erz.sailer.page.SiteForm.Submit
+import cl.erz.sailer.page.SiteForm.TextKind
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
+
+/** Reads one of the site's forms: a table with a label and its inputs per row. */
+internal class FormReader(private val form: Element, private val url: String) {
+
+    private val fields = mutableListOf<SiteForm.Field>()
+    private val submits = mutableListOf<Submit>()
+
+    fun read(): SiteForm {
+        // Read along with the select or the date they belong to, not on their own.
+        rows()
+        val shown = fields.filterNot { it is Hidden }
+        return SiteForm(
+            action = form.absUrl("action").ifEmpty { url },
+            isMultipart = form.attr("enctype").contains("multipart"),
+            fields = fields.filterIsInstance<Hidden>().distinct() + shown,
+            // The mail form has the same buttons under its text and at the end.
+            submits = submits.distinctBy { Triple(it.name, it.value, it.group) },
+        )
+    }
+
+    private fun rows() {
+        val seen = mutableSetOf<Element>()
+        for (row in form.select("tr")) {
+            if (row.parents().any { it in seen }) continue
+            seen += row
+            val group = groupOf(row)
+            val cell = row.selectFirst("> td") ?: continue
+            if (row.hasClass("separador")) {
+                fields += Section(text(cell), group)
+                continue
+            }
+            val label = text(row.selectFirst("> th"))
+            read(cell, label, row.hasClass("req") || cell.selectFirst("> .req") != null, group)
+        }
+        // Whatever is outside the table: hidden inputs, the buttons, a reply's text.
+        val rest = form.clone().apply { select("tr").remove() }
+        rest.setBaseUri(form.baseUri())
+        read(rest, "", rest.selectFirst(".req") != null, null)
+    }
+
+    // A block that only shows up after pressing something ("Programar Envío").
+    private fun groupOf(row: Element): String? =
+        row.parents().firstOrNull { it !== form && it.id().isNotEmpty() && "none" in it.attr("style") && form in it.parents() }?.id()
+
+    private fun read(cell: Element, label: String, required: Boolean, group: String?) {
+        val start = fields.size
+        val boxes = cell.select("input.destinatarios, ul.integrantes input[name][type=checkbox]")
+        if (boxes.size > 1) {
+            fields += recipients(cell, label, required, group)
+            return
+        }
+        val radios = mutableSetOf<String>()
+        for (e in cell.select("input, select, textarea, button")) {
+            val name = e.attr("name")
+            val own = nearLabel(e, cell).ifEmpty { if (fields.drop(start).any { it !is Hidden }) "" else label }
+            when {
+                e.tagName() == "button" || e.attr("type") == "submit" -> {
+                    if (e.attr("type").let { it.isEmpty() || it == "submit" }) submits += Submit(text(e).ifEmpty { e.attr("value") }, name.ifEmpty { null }, e.attr("value"), group)
+                }
+                e.hasClass("html_select_otro") -> Unit
+                // The visible half of a date; the hidden one before it is what's sent.
+                e.hasClass("date") -> Unit
+                name.isEmpty() -> Unit
+                e.attr("type") == "hidden" && e.hasClass("_upload") -> fields += SiteForm.File(name, own, required, group)
+                e.attr("type") == "hidden" && e.parent()?.hasClass("calendario") == true ->
+                    fields += SiteForm.Date(name, own, e.attr("value").toLongOrNull()?.takeIf { it > 0 }, required, group)
+                e.attr("type") == "hidden" -> fields += Hidden(name, e.attr("value"))
+                e.hasClass("hora") -> fields += SiteForm.Time(name, own, e.attr("value"), required, group)
+                e.tagName() == "select" -> fields += Choice(
+                    name, own, e.select("option").map { Option(it.attr("value"), text(it)) },
+                    (e.selectFirst("option[selected]") ?: e.selectFirst("option"))?.attr("value"),
+                    cell.selectFirst("input.html_select_otro[rel=\"$name\"]")?.attr("name"), required, group,
+                )
+                e.tagName() == "textarea" -> fields += SiteForm.Text(
+                    name, own, e.wholeText(), if (e.hasClass("tinymce")) TextKind.RICH else TextKind.PLAIN, e.attr("placeholder"), 0, required, group,
+                )
+                e.attr("type") == "radio" -> if (radios.add(name)) {
+                    val options = cell.select("input[type=radio][name=\"$name\"]")
+                    fields += Choice(name, own.takeIf { it != text(e.closest("label")) } ?: label, options.map { Option(it.attr("value"), text(it.closest("label") ?: it.parent())) },
+                        options.firstOrNull { it.hasAttr("checked") }?.attr("value"), null, required, group)
+                }
+                e.attr("type") == "checkbox" -> fields += Check(
+                    name, text(e.closest("label")).ifEmpty { label }, e.attr("value").ifEmpty { "on" }, e.hasAttr("checked"),
+                    ".hora" in e.attr("onclick"), required && e.closest(".no-req") == null, group,
+                )
+                e.attr("type").let { it.isEmpty() || it in TEXT_TYPES } -> fields += SiteForm.Text(
+                    name, own, e.attr("value"),
+                    when {
+                        e.hasClass("Email") || e.attr("type") == "email" -> TextKind.EMAIL
+                        e.attr("type") == "number" || e.attr("inputmode") == "numeric" -> TextKind.NUMBER
+                        else -> TextKind.LINE
+                    },
+                    e.attr("placeholder"), e.attr("maxlength").toIntOrNull() ?: 0, required, group,
+                )
+            }
+        }
+        if (fields.drop(start).all { it is Hidden } && label.isNotEmpty() && text(cell).isNotEmpty()) fields += Info(label, richHtml(cell), group)
+    }
+
+    /** The words between an input and the one before it: "hasta". */
+    private fun nearLabel(input: Element, cell: Element): String {
+        var node: org.jsoup.nodes.Node = input
+        while (node.parent() != null && node.parent() !== cell) node = node.parent()!!
+        var before = node.previousSibling()
+        while (before != null) {
+            if (before is TextNode && before.text().isNotBlank()) return before.text().trim().replaceFirstChar(Char::uppercase)
+            if (before is Element && before.tagName() !in setOf("br", "i", "style", "script")) return ""
+            before = before.previousSibling()
+        }
+        return ""
+    }
+
+    private fun recipients(cell: Element, label: String, required: Boolean, group: String?): Recipients {
+        var role = ""
+        val people = mutableListOf<Recipient>()
+        for (li in cell.select("li")) {
+            if (li.hasClass("sep")) {
+                role = text(li)
+                continue
+            }
+            val box = li.selectFirst("input[name][type=checkbox]") ?: continue
+            people += Recipient(box.attr("name"), box.attr("value").ifEmpty { "on" }, text(li.selectFirst("h1") ?: li), role, box.hasAttr("checked"))
+        }
+        return Recipients("", label, people, required, group)
+    }
+
+    private companion object {
+        val TEXT_TYPES = setOf("text", "email", "number", "url", "tel", "search")
+    }
+}

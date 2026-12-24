@@ -93,5 +93,13 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    // Reads the site's pages for the native views (page/PageParser).
+    implementation("org.jsoup:jsoup:1.18.1")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+
+    testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is only stubs in unit tests.
+    testImplementation("org.json:json:20240303")
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.2")
 }

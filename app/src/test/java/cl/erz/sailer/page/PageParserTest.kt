@@ -1,0 +1,168 @@
+package cl.erz.sailer.page
+
+import cl.erz.sailer.site.SitePlace
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+/** The markup is the site's; the people, courses and texts are made up. */
+class PageParserTest {
+
+    private val course = "https://www.u-cursos.cl/ingenieria/2026/1/XX1001/1/"
+
+    private fun page(body: String, path: String = "foro/", module: String = "foro", around: String = "") = PageParser.parse(
+        """<html><head><title>XX1001-1 Curso :: Foro</title></head><body class="logeado"><div id="navigation-wrapper">$around
+           <div id="body" class="ucursos $module focus-dark">$body</div></div></body></html>""", course + path,
+    )
+
+    private fun time(short: String, long: String) =
+        """<span class="tiempo_rel" data-time="1"><span class="no-excel only-movil">$short</span><span class="no-excel no-movil">$long</span><span class="only-excel">2026-01-01 10:00:00</span></span>"""
+
+    @Test fun loggedOutPageIsRejected() {
+        assertThrows(PageParser.LoggedOutException::class.java) { PageParser.parse("<body class='deslogeado'></body>", course) }
+    }
+
+    @Test fun placeTabsActionsAndNextPage() {
+        val p = page(
+            """<ul class="modulo"><li class="sel"><a href=".">Todos</a></li><li><a href="mis_mensajes">Mis Mensajes</a></li></ul>
+               <a class="boton primary" href="mensaje?id_tema=">Agregar</a> <a class="boton" href="javascript:x()">No</a>
+               <a class="boton confirm borrar" href="evento?accion=borrar&id=">Borrar</a>
+               <ul class="paginas"><li class="siguiente"><a href="?offset=1">»</a></li></ul>""",
+            around = """<div class="curso"><h1>Curso <a class="menu_curso">x</a><ul id="menu_curso"><li><a href="?fav=1">Favorito</a></li></ul></h1><h2>XX1001-1</h2></div>
+               <ul class="modulos"><li class="sel"><a href="${course}foro/"><img src="https://static.u-cursos.cl/images/servicios/foro_v1.svg"><span>Foro</span></a></li>
+               <li><a href="${course}integrantes/">Integrantes</a></li></ul>""",
+        )
+        assertEquals("foro", p.module)
+        assertEquals("Curso", p.place.title)
+        assertEquals(listOf("Favorito"), p.place.actions.map { it.label })
+        assertEquals(listOf("Todos", "Mis Mensajes"), p.tabs.map { it.label })
+        assertEquals(listOf(Link("Agregar", "${course}foro/mensaje?id_tema=")), p.actions)
+        assertEquals("${course}foro/?offset=1", p.next)
+
+        val sections = SitePlace.withHistory(p.place.sections, "Historial")
+        assertEquals(listOf("Foro", "Historial", "Integrantes"), sections.map { it.label })
+        assertEquals("${course}historial/", sections[1].url)
+        assertEquals("https://static.u-cursos.cl/images/servicios/historial_v1.svg", sections[1].icon)
+        assertEquals(sections, SitePlace.withHistory(sections, "Historial"))
+    }
+
+    @Test fun materialRow() {
+        val p = page(
+            """<form action="bajar" id="form"><table><thead><tr><th class="nodownload"><input type="checkbox"></th><th>Nº</th><th class="responsive-main">Título</th><th>Por</th></tr></thead>
+               <tbody><tr class="separador"><td></td><td colspan="3">Guías</td></tr><tr class="nuevo"><td><input type="checkbox"></td><td>1</td>
+               <td><h1><a href="detalle?id=7"><img class="icono" src="/d/pdf.svg"> Guía 1.pdf</a>
+               <a class="star on" href="javascript:quickAjax( '?accion=star&id=7',function(){});">s</a> <a class="download hover" href="bajar?id=7">D</a></h1><h2>1.4 mb</h2></td>
+               <td><div class="objetoflex"><img class="avatar" alt="Ana P." src="/a.svg"><h1><a class="usuario" href="/usuario/1/">Ana Pérez</a></h1><h2>${time("2 Sep", "2 de Septiembre")}</h2></div></td></tr></tbody></table></form>""",
+            "material_docente/", "material_docente",
+        )
+        assertEquals(Block.Heading("Guías"), p.blocks[0])
+        val item = p.blocks[1] as Block.Item
+        assertEquals("Guía 1.pdf", item.title)
+        assertEquals("1.4 mb", item.subtitle)
+        assertEquals("${course}material_docente/detalle?id=7", item.url)
+        assertEquals("${course}material_docente/bajar?id=7", item.download)
+        assertEquals("Ana Pérez", item.person?.name)
+        assertEquals("2 Sep", item.date)
+        assertEquals(Star(true, "${course}material_docente/?accion=star&id=7"), item.star)
+        assertTrue(item.isUnread)
+    }
+
+    @Test fun gradeRow() {
+        val p = page(
+            """<table><thead><tr><th>Evaluación</th><th>P1</th><th>P2</th><th>Prom.</th></tr></thead><tbody><tr>
+               <td><h1>Control 1</h1><h2>${time("9 Sep", "9 de Septiembre")}</h2></td><td><h1><span class="wrong">3.0</span></h1><h2>1/2</h2></td>
+               <td><h1><span class=""></span></h1></td><td><h1 class="strong"><span class="">5.5</span></h1></td></tr></tbody></table>""", "notas/alumno", "notas",
+        )
+        val item = p.blocks.single() as Block.Item
+        assertEquals("Control 1", item.title)
+        assertEquals("9 Sep", item.subtitle)
+        assertEquals(Cell("Prom.", "5.5"), item.value)
+        assertEquals(listOf(Cell("P1", "3.0 · 1/2", Tone.WRONG)), item.cells)
+    }
+
+    @Test fun detailsKeepTheHour() {
+        val p = page("""<table class="detalle"><tbody><tr><th>Hasta</th><td>${time("25 Nov", "25 de Noviembre a las 23:59 hrs.")}</td></tr></tbody></table>""", "tareas/detalle", "tareas")
+        val field = p.blocks.single() as Block.Field
+        assertTrue(field.html, "23:59" in field.html)
+        assertFalse("25 Nov<" in field.html)
+    }
+
+    private val thread = """<div id="raiz_10" class="new"><div class="sticky"><img class="avatar" alt="A" src="/a.svg"><h1><a id="mensaje-titulo" href="javascript:t()">Hola</a><em>2</em></h1>
+        <h2><a class="usuario" href="/usuario/1/">Ana</a> <em>${time("1 Dic", "1 de Diciembre")}</em></h2></div>
+        <div id="mensaje_10" class="msg raiz"><div class="texto"><span class="ta">Texto <b>uno</b></span><ul class="opciones"><li><a href="javascript:responder( 10 )">R</a></li><li><a class="permalink" href="${course}foro/o/10">P</a></li></ul></div>
+        <div id="mensaje_11" class="msg hijo"><span class="autor"><a class="usuario" href="/usuario/2/">Beto</a></span><div class="texto"><span class="ta">Dos</span><ul class="menu"><li><a href="#mensaje_10">Padre</a></li></ul></div></div>
+        <div id="mensaje_12" class="msg hijo"><span class="autor"><a class="usuario" href="/usuario/1/">Ana</a></span><div class="texto"><span class="ta">Tres</span><ul class="menu"><li><a href="#mensaje_11">Padre</a></li></ul></div></div></div></div>"""
+
+    @Test fun forumListsConversations() {
+        val item = page(thread).blocks.single() as Block.Item
+        assertEquals("Hola", item.title)
+        assertEquals("${course}foro/o/10", item.url)
+        assertEquals("Texto uno", item.subtitle)
+        assertTrue(item.isUnread)
+    }
+
+    @Test fun forumConversationIsATree() {
+        val posts = page(thread, "foro/?offset=0&id_mensaje=11").blocks.map { it as Block.Post }
+        assertEquals(listOf(0, 1, 2), posts.map { it.depth })
+        assertEquals(listOf("Ana", "Beto", "Ana"), posts.map { it.person?.name })
+        assertTrue(posts[0].canReply)
+        assertTrue(page(thread, "foro/?offset=0&id_mensaje=99").blocks.isEmpty())
+    }
+
+    @Test fun eventFormHasDatesAndTimes() {
+        val p = page(
+            """<form method="post"><input type="hidden" name="csrf" value="c"><table class="form"><tbody><tr class="req"><th>Título</th><td><input type="text" name="evento[titulo]" maxlength="80"></td></tr>
+               <tr class="req"><th>Intervalo</th><td><span class="calendario"><input type="hidden" name="evento[fecha_ini]" value="0"><input type="text" class="date"></span>
+               <span class="hora"><input class="hora" type="text" name="evento[hora_ini]" value="" inputmode="numeric"></span> hasta <span class="calendario"><input type="hidden" name="evento[fecha_fin]" value="1700000000"><input type="text" class="date"></span>
+               <div class="no-req"><label><input type="checkbox" name="evento[todo_dia]" value="1" onclick="$('.hora').toggle()">Todo el día</label></div></td></tr>
+               <tr><th>Tipo</th><td><select name="evento[tipo]"><option value="">-</option><option value="+">Otro...</option></select><input class="html_select_otro" name="tmp_evento[tipo]" rel="evento[tipo]"></td></tr>
+               <tr><th>Descripción</th><td><textarea class="tinymce" name="desc"></textarea></td></tr></tbody></table><input type="submit" value="Guardar"></form>""",
+            "calendario/evento", "calendario",
+        )
+        val form = (p.blocks.single() as Block.Form).form
+        assertEquals("${course}calendario/evento", form.action)
+        assertEquals(listOf(SiteForm.Submit("Guardar", null, "Guardar")), form.submits)
+        val (hidden, shown) = form.fields.partition { it is SiteForm.Hidden }
+        assertEquals(listOf("csrf"), hidden.map { it.name })
+        assertEquals(
+            listOf("evento[titulo]", "evento[fecha_ini]", "evento[hora_ini]", "evento[fecha_fin]", "evento[todo_dia]", "evento[tipo]", "desc"), shown.map { it.name },
+        )
+        assertNull((shown[1] as SiteForm.Date).epochSeconds)
+        assertEquals(1700000000L, (shown[3] as SiteForm.Date).epochSeconds)
+        assertEquals("Hasta", shown[3].label)
+        assertTrue((shown[4] as SiteForm.Check).hidesTimes)
+        assertEquals("tmp_evento[tipo]", (shown[5] as SiteForm.Choice).otherName)
+        assertEquals(SiteForm.TextKind.RICH, (shown[6] as SiteForm.Text).kind)
+    }
+
+    @Test fun filtersKeepTheFormsOtherFields() {
+        val p = page("""<form class="filtros"><input type="hidden" name="a" value="ñ"><select name="escala" onchange="this.form.submit()"><option value="">Sin</option><option value="4" selected>0% - 100%</option></select></form>""", "notas/alumno?x=1", "notas")
+        val filter = p.blocks.single() as Block.Filter
+        assertEquals("${course}notas/alumno?a=%F1&escala=4", filter.options[1].url)
+        assertTrue(filter.options[1].isSelected)
+    }
+
+    @Test fun switchesOnlyInChannels() {
+        val table = """<table><thead><tr><th>Canales</th><th>Push</th></tr></thead><tbody><tr><td><h1>Foro</h1></td><td><a class="status_on" href="javascript:sendStatus('?accion=x', 'i', '')">on</a></td></tr></tbody></table>"""
+        assertEquals(Block.Switches("Foro", listOf(Switch("Push", true, "${course}mis_canales/configurar?accion=x"))), page(table, "mis_canales/configurar", "mis_canales").blocks.single())
+        // Elsewhere they publish or hide things for everyone: left to the site.
+        assertTrue(page(table, "votaciones/", "votaciones").blocks.none { it is Block.Switches })
+    }
+
+    @Test fun textOutsideTheSitesCharsetIsSentAsEntities() {
+        assertEquals("a%F1o+%26%23128512%3B", SiteEncoding.encode("año 😀"))
+    }
+
+    @Test fun routes() {
+        for (path in listOf("foro/", "foro/o/12", "notas/alumno?x=1", "", "calendario/evento", "historial/", "encuestas/")) assertTrue(path, SiteRoutes.isNative(course + path))
+        for (path in listOf("calendario/", "encuestas/o/1", "asistencias2/attendance_take?id=1", "material_docente/bajar?id=1", "integrantes/postular")) assertFalse(path, SiteRoutes.isNative(course + path))
+        assertTrue(SiteRoutes.isNative("https://www.u-cursos.cl/ingenieria/2/"))
+        assertFalse(SiteRoutes.isNative("https://www.u-cursos.cl/"))
+        assertFalse(SiteRoutes.isNative("https://example.com/foro/"))
+        assertFalse(SiteRoutes.isNative("https://www.u-cursos.cl.example.com/foro/"))
+        assertTrue(SiteRoutes.isDownload("${course}datos_curso/bajar_programa?id=1"))
+    }
+}

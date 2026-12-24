@@ -1,0 +1,189 @@
+package cl.erz.sailer.page
+
+import cl.erz.sailer.site.SitePlace
+
+/**
+ * A u-cursos.cl page as data, read from its HTML by [PageParser] and drawn
+ * natively by [cl.erz.sailer.ui.page.PageFragment]. All URLs are absolute.
+ */
+data class SitePage(
+    val url: String,
+    /** The site's name for the section: "foro", "material_docente", "notas"... */
+    val module: String,
+    val place: SitePlace,
+    val tabs: List<Tab>,
+    /** The page's buttons: "Agregar Mensaje", "Descargar"... */
+    val actions: List<Link>,
+    val blocks: List<Block>,
+    /** The next page of a paginated list. */
+    val next: String?,
+    /** The form a forum's "Responder" fills in, with the message's id left empty. */
+    val replyForm: SiteForm?,
+)
+
+data class Tab(val label: String, val url: String, val isSelected: Boolean)
+
+/** A link, or with [post] a button that opens a page by posting to it. */
+data class Link(
+    val label: String,
+    val url: String,
+    val post: List<Pair<String, String>>? = null,
+    /** Changes or deletes something: ask first. */
+    val needsConfirmation: Boolean = false,
+)
+
+data class Person(val name: String, val avatar: String?, val url: String?)
+
+enum class Tone { NONE, OK, WARN, WRONG, INFO }
+
+data class Pill(val text: String, val tone: Tone = Tone.NONE)
+
+/** A table column's value in a row. */
+data class Cell(val label: String, val text: String, val tone: Tone = Tone.NONE)
+
+data class Star(val isOn: Boolean, val url: String)
+
+sealed interface Block {
+    data class Heading(val text: String) : Block
+    data class Text(val html: String, val tone: Tone = Tone.NONE) : Block
+    data class Empty(val text: String) : Block
+
+    /** A list row: a material, a grade, a member, a search result... */
+    data class Item(
+        val title: String,
+        val url: String? = null,
+        val subtitle: String = "",
+        val person: Person? = null,
+        val date: String = "",
+        val icon: String? = null,
+        val pills: List<Pill> = emptyList(),
+        /** The row's main figure (a grade's average, a count), shown large at its end. */
+        val value: Cell? = null,
+        val cells: List<Cell> = emptyList(),
+        /** More about it, shown when tapped if it has no page of its own. */
+        val detail: String = "",
+        val download: String? = null,
+        val star: Star? = null,
+        val isUnread: Boolean = false,
+        val links: List<Link> = emptyList(),
+    ) : Block
+
+    /** A message: a forum's, a mail's, a blog entry or news. */
+    data class Post(
+        val id: String,
+        val title: String,
+        val url: String?,
+        val person: Person?,
+        val date: String,
+        val html: String,
+        val depth: Int = 0,
+        val pills: List<Pill> = emptyList(),
+        val star: Star? = null,
+        val isUnread: Boolean = false,
+        val links: List<Link> = emptyList(),
+        val canReply: Boolean = false,
+    ) : Block
+
+    /** A row of a details table. */
+    data class Field(val label: String, val html: String) : Block
+
+    /** A poll option's share of the votes. */
+    data class Bar(val label: String, val value: String, val percent: Float, val tone: Tone) : Block
+
+    data class Photos(val photos: List<Photo>) : Block
+
+    /** Settings the site saves as soon as they're tapped. */
+    data class Switches(val label: String, val switches: List<Switch>) : Block
+
+    /** A choice that reloads the page: a period, a category, a grade scale. */
+    data class Filter(val label: String, val options: List<Tab>) : Block
+
+    /** A search box; [url] takes the text as [parameter]. */
+    data class Search(val hint: String, val value: String, val url: String, val parameter: String) : Block
+
+    data class Form(val form: SiteForm) : Block
+}
+
+data class Photo(val thumbnail: String, val full: String, val caption: String, val url: String?)
+
+data class Switch(val label: String, val isOn: Boolean, val url: String)
+
+/** A form that changes something on the site. */
+data class SiteForm(
+    val action: String,
+    val isMultipart: Boolean,
+    val fields: List<Field>,
+    val submits: List<Submit>,
+) {
+    /** [group] ties it to the fields that only matter for it (see [Field.group]). */
+    data class Submit(val label: String, val name: String?, val value: String, val group: String? = null)
+
+    sealed interface Field {
+        val name: String
+        val label: String
+        val isRequired: Boolean get() = false
+        /** Fields hidden until asked for, like a mail's scheduled date. */
+        val group: String? get() = null
+    }
+
+    data class Hidden(override val name: String, val value: String) : Field {
+        override val label = ""
+    }
+
+    enum class TextKind { LINE, EMAIL, NUMBER, PLAIN, RICH }
+
+    data class Text(
+        override val name: String, override val label: String, val value: String, val kind: TextKind,
+        val hint: String, val maxLength: Int, override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    data class Option(val value: String, val label: String)
+
+    data class Choice(
+        override val name: String, override val label: String, val options: List<Option>, val selected: String?,
+        /** Where the text goes when "Otro..." ([OTHER]) is picked. */
+        val otherName: String?, override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    data class Check(
+        override val name: String, override val label: String, val value: String, val isChecked: Boolean,
+        /** "Todo el día": the form's times don't apply while it's checked. */
+        val hidesTimes: Boolean, override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    /** A date; the site takes it as the epoch seconds of its midnight. */
+    data class Date(
+        override val name: String, override val label: String, val epochSeconds: Long?,
+        override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    /** A time of day, as "HH:mm". */
+    data class Time(
+        override val name: String, override val label: String, val value: String,
+        override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    data class Recipient(val name: String, val value: String, val label: String, val role: String, val isChecked: Boolean)
+
+    /** Many checkboxes under one label: who a mail is for. */
+    data class Recipients(
+        override val name: String, override val label: String, val options: List<Recipient>,
+        override val isRequired: Boolean, override val group: String? = null,
+    ) : Field
+
+    /** Files are uploaded first; [name] ("archivo[]") then takes what the site answers. */
+    data class File(override val name: String, override val label: String, override val isRequired: Boolean, override val group: String? = null) : Field
+
+    /** Something the form only shows. */
+    data class Info(override val label: String, val html: String, override val group: String? = null) : Field {
+        override val name = ""
+    }
+
+    data class Section(override val label: String, override val group: String? = null) : Field {
+        override val name = ""
+    }
+
+    companion object {
+        const val OTHER = "+"
+    }
+}
