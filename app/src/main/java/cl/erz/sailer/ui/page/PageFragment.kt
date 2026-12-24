@@ -78,6 +78,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     private var binding: FragmentPageBinding? = null
     private lateinit var adapter: PageAdapter
     private lateinit var divider: DividerItemDecoration
+    private lateinit var threadLines: ThreadLines
     private val client by lazy { SiteClient(requireContext().applicationContext) }
     private val host get() = requireActivity() as Host
     private val activity get() = requireActivity() as AppCompatActivity
@@ -88,6 +89,9 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         private set
     private var blocks: List<Block> = emptyList()
     private var next: String? = null
+    private var pagesLoaded = 1
+    // The place to go back to once its page loads, after this screen was closed by Android.
+    private var restored: Pair<String, Spot>? = null
     private var posterPage = 0
     private var loadJob: Job? = null
     private var moreJob: Job? = null
@@ -133,6 +137,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         binding.list.adapter = adapter
         divider = DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL)
         binding.list.addItemDecoration(divider)
+        threadLines = ThreadLines(palette, adapter)
         binding.list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 val manager = recyclerView.layoutManager as LinearLayoutManager
@@ -206,8 +211,15 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                     host.onNotNative(finalUrl)
                     return@launch
                 }
-                val complete = withNews(parsed)
+                val old = if (isSame) spot() else null
+                val target = old ?: restored?.takeIf { it.first == url }?.second
+                pagesLoaded = 1
+                val complete = withNews(parsed).let { if (target != null) upTo(target, it) else it }
+                // Where it is by now, if it went on being read while loading.
+                val spot = (if (isSame) spot() else null)?.takeIf { now -> complete.blocks.any { key(it) == now.key } } ?: target
+                restored = null
                 show(complete, keepPosition = isSame)
+                spot?.let(::goTo)
                 binding.swipe.isRefreshing = false
                 showContents(complete)
             } catch (e: SiteClient.ExternalRedirectException) {
@@ -280,7 +292,9 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         formView = null
         // Cards, not rows.
         binding.list.removeItemDecoration(divider)
-        if (page.blocks.none { it is Block.Profile || it is Block.Form }) binding.list.addItemDecoration(divider)
+        binding.list.removeItemDecoration(threadLines)
+        if (page.blocks.any { it is Block.Post && it.depth > 0 }) binding.list.addItemDecoration(threadLines)
+        else if (page.blocks.none { it is Block.Profile || it is Block.Form }) binding.list.addItemDecoration(divider)
         val hasForm = page.blocks.any { it is Block.Form }
         leaveForm.isEnabled = hasForm
         // Pulling down would lose what was typed.
@@ -335,26 +349,96 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     private fun hasMore() = next != null || (page?.module == POSTERS && posterPage >= 0 && blocks.isNotEmpty() && page?.url?.contains("detalle") == false)
 
+    /** What the page at [target] adds to [before], and the address of the one after it. */
+    private suspend fun nextPage(target: String, before: List<Block>): Pair<List<Block>, String?> {
+        val loaded = client.page(target)
+        val parsed = withContext(Dispatchers.Default) { PageParser.parse(loaded.html, loaded.url) }
+        val more = parsed.blocks.filterNot { it is Block.Search || it is Block.Filter || it is Block.Empty }
+        // It repeats the heading the last one ended in.
+        val lastHeading = before.lastOrNull { it is Block.Heading }
+        val fresh = (if (more.firstOrNull() == lastHeading) more.drop(1) else more).filterNot { it is Block.Item && it in before }
+        return fresh to parsed.next?.takeIf { it != target }
+    }
+
+    // --- Where the reader was ---
+
+    /** The row at the top of the screen, how far it's scrolled, and how many pages it took to get there. */
+    private class Spot(val key: String, val offset: Int, val pages: Int)
+
+    private fun key(block: Block): String? = when (block) {
+        is Block.Item -> block.url ?: block.title
+        is Block.Post -> block.url ?: block.id
+        else -> null
+    }
+
+    private fun spot(): Spot? {
+        val list = binding?.list ?: return null
+        if (page == null || formView != null) return null
+        if (!list.canScrollVertically(-1)) return null
+        val manager = list.layoutManager as LinearLayoutManager
+        val first = manager.findFirstVisibleItemPosition().takeIf { it >= 0 } ?: return null
+        // The first row that can be told apart: not a heading.
+        for (at in first..manager.findLastVisibleItemPosition()) {
+            val key = adapter.blocks.getOrNull(at)?.let(::key) ?: continue
+            return Spot(key, manager.findViewByPosition(at)?.top ?: 0, pagesLoaded)
+        }
+        return null
+    }
+
+    private fun goTo(spot: Spot) {
+        val at = adapter.blocks.indexOfFirst { key(it) == spot.key }.takeIf { it >= 0 } ?: return
+        (binding?.list?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(at, spot.offset)
+    }
+
+    /** [page] with as many of the ones after it as it takes to get back to [spot]. */
+    private suspend fun upTo(spot: Spot, page: SitePage): SitePage {
+        var result = page
+        while (pagesLoaded < spot.pages && result.blocks.none { key(it) == spot.key }) {
+            val target = result.next ?: break
+            val (more, following) = try {
+                nextPage(target, result.blocks)
+            } catch (e: IOException) {
+                break
+            }
+            result = result.copy(blocks = result.blocks + more, next = following)
+            pagesLoaded++
+        }
+        return result
+    }
+
+    // Android may close this screen while another one covers it.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val spot = spot() ?: restored?.second ?: return
+        outState.putString(STATE_URL, url)
+        outState.putString(STATE_KEY, spot.key)
+        outState.putInt(STATE_OFFSET, spot.offset)
+        outState.putInt(STATE_PAGES, spot.pages)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val url = savedInstanceState?.getString(STATE_URL) ?: return
+        restored = url to Spot(savedInstanceState.getString(STATE_KEY) ?: return, savedInstanceState.getInt(STATE_OFFSET), savedInstanceState.getInt(STATE_PAGES))
+    }
+
     private fun loadMore() {
         val page = page ?: return
         if (moreJob?.isActive == true || loadJob?.isActive == true || !hasMore() || filter.isNotEmpty()) return
         moreJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val target = next
-                val more = if (target != null) {
-                    val loaded = client.page(target)
-                    val parsed = withContext(Dispatchers.Default) { PageParser.parse(loaded.html, loaded.url) }
-                    next = parsed.next?.takeIf { it != target }
-                    parsed.blocks.filterNot { it is Block.Search || it is Block.Filter || it is Block.Empty }
+                val fresh = if (target != null) {
+                    val (more, following) = nextPage(target, blocks)
+                    next = following
+                    pagesLoaded++
+                    more
                 } else {
                     val json = client.call(page.url.substringBefore('?') + "?p=${posterPage + 1}")
                     val posters = runCatching { PageParser.posters(json, page.url) }.getOrDefault(emptyList())
                     posterPage = if (posters.isEmpty()) -1 else posterPage + 1
                     posters
                 }
-                // The next page repeats the heading the last one ended in.
-                val lastHeading = blocks.lastOrNull { it is Block.Heading }
-                val fresh = (if (more.firstOrNull() == lastHeading) more.drop(1) else more).filterNot { it is Block.Item && it in blocks }
                 blocks = blocks + fresh
                 adapter.append(fresh, hasMore())
             } catch (e: IOException) {
@@ -640,6 +724,10 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         const val NEWS_PAGES = 2
         const val POSTERS = "afiches"
         const val MIN_ROWS_TO_FILTER = 12
+        const val STATE_URL = "url"
+        const val STATE_KEY = "spot_key"
+        const val STATE_OFFSET = "spot_offset"
+        const val STATE_PAGES = "spot_pages"
         const val MENU_FILTER = 2001
         const val MENU_SHARE = 2002
         const val MENU_WEB = 2003

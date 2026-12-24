@@ -30,6 +30,7 @@ import cl.erz.sailer.page.Openings
 import cl.erz.sailer.page.Pill
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
+import cl.erz.sailer.page.Thread
 import cl.erz.sailer.page.Tone
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.ui.theme.Palette
@@ -65,7 +66,10 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
 
     class Holder(view: View) : RecyclerView.ViewHolder(view)
 
-    private var blocks: List<Block> = emptyList()
+    var blocks: List<Block> = emptyList()
+        private set
+    // The replies folded under each message, by its id.
+    private val folded = mutableMapOf<String, List<Block>>()
     private var isLoadingMore = false
     private var clampPosts = true
     private val expanded = mutableSetOf<Block>()
@@ -82,6 +86,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
 
     fun submit(blocks: List<Block>, isLoadingMore: Boolean, clampPosts: Boolean) {
         this.blocks = blocks
+        folded.clear()
         this.isLoadingMore = isLoadingMore
         this.clampPosts = clampPosts
         @Suppress("NotifyDataSetChanged") // A different page, or a different filter.
@@ -95,6 +100,25 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         this.isLoadingMore = isLoadingMore
         if (hadSpinner) notifyItemRemoved(at)
         notifyItemRangeInserted(at, more.size + if (isLoadingMore) 1 else 0)
+    }
+
+    private fun repliesTo(post: Block.Post): Int =
+        folded[post.id]?.size ?: blocks.indexOf(post).let { at -> Thread.replies(blocks.map { (it as? Block.Post)?.depth ?: 0 }, at) }
+
+    /** Hides the replies to [post], or brings them back. */
+    private fun fold(post: Block.Post) {
+        val at = blocks.indexOf(post).takeIf { it >= 0 } ?: return
+        val hidden = folded.remove(post.id)
+        if (hidden != null) {
+            blocks = blocks.take(at + 1) + hidden + blocks.drop(at + 1)
+            notifyItemRangeInserted(at + 1, hidden.size)
+        } else {
+            val count = repliesTo(post).takeIf { it > 0 } ?: return
+            folded[post.id] = blocks.subList(at + 1, at + 1 + count).toList()
+            blocks = blocks.take(at + 1) + blocks.drop(at + 1 + count)
+            notifyItemRangeRemoved(at + 1, count)
+        }
+        notifyItemChanged(at)
     }
 
     fun forgetChanges() {
@@ -322,8 +346,16 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
 
     private fun bindPost(view: View, post: Block.Post) {
         val isPreview = post.url != null
-        // Replies step in under what they answer, up to where they'd get too narrow.
-        view.setPaddingRelative(view.dp(16 + 16 * minOf(post.depth, 4)), view.paddingTop, view.dp(16), view.paddingBottom)
+        // Replies step in under what they answer (see ThreadLines, which joins them), with a smaller picture.
+        val isReply = post.depth > 0
+        view.setPaddingRelative(ThreadLines.start(view, post.depth), view.paddingTop, view.dp(16), if (isReply) view.dp(4) else view.dp(12))
+        view.findViewById<View>(R.id.avatar).resize(view.dp(if (isReply) ThreadLines.PICTURE_DP + 4 else 40))
+        view.findViewById<View>(R.id.icon).resize(view.dp(if (isReply) ThreadLines.PICTURE_DP else 36))
+        view.findViewById<View>(R.id.role).resize(view.dp(if (isReply) 18 else 22))
+        // Under the name, leaving room for the line that goes down from the picture.
+        for (id in listOf(R.id.content, R.id.pills, R.id.links)) view.findViewById<View>(id).apply {
+            layoutParams = (layoutParams as ViewGroup.MarginLayoutParams).apply { marginStart = if (isReply) view.dp(ThreadLines.PICTURE_DP + 12) else 0 }
+        }
         view.findViewById<TextView>(R.id.title).apply {
             show(post.title)
             alpha = 1f
@@ -340,7 +372,11 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
         view.findViewById<View>(R.id.author).visibility = if (hasAuthor || (post.star != null && !isStarByTitle)) View.VISIBLE else View.GONE
         view.findViewById<TextView>(R.id.name).show(person?.name.orEmpty())
-        view.findViewById<TextView>(R.id.date).show(post.date)
+        view.findViewById<TextView>(R.id.date).show(listOfNotNull(
+            view.context.getString(R.string.page_starter).takeIf { post.isByStarter },
+            post.date,
+            post.answers.takeIf { it.isNotEmpty() }?.let { view.context.getString(R.string.page_answers, it) },
+        ).filter { it.isNotEmpty() }.joinToString(" · "))
         bindImage(view.findViewById(R.id.icon), person?.avatar, isRound = true)
         bindRole(view, person?.role.takeIf { person?.avatar != null })
         view.findViewById<View>(R.id.avatar).visibility = if (person?.avatar == null) View.GONE else View.VISIBLE
@@ -353,7 +389,12 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             richText.set(this, post.html, interactive = !(isPreview && clampPosts))
         }
         bindPills(view.findViewById(R.id.pills), post.pills, emptyList())
-        bindLinks(view.findViewById(R.id.links), post.links, onReply = { listener.onReply(post) }.takeIf { post.canReply })
+        val replies = if (isReply) repliesTo(post) else 0
+        bindLinks(view.findViewById(R.id.links), post.links, onReply = { listener.onReply(post) }.takeIf { post.canReply }, fold = when {
+            replies == 0 -> null
+            post.id in folded -> view.resources.getQuantityString(R.plurals.page_unfold, replies, replies)
+            else -> view.context.getString(R.string.page_fold)
+        }?.let { it to { fold(post) } })
         bindStar(view.findViewById(R.id.title_star), post.star.takeIf { isStarByTitle })
         bindStar(view.findViewById(R.id.star), post.star.takeIf { !isStarByTitle })
         view.setOnClickListener { post.url?.let { open(post, it) } }
@@ -450,9 +491,9 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         }
     }
 
-    private fun bindLinks(group: ChipGroup, links: List<Link>, onReply: (() -> Unit)? = null) {
+    private fun bindLinks(group: ChipGroup, links: List<Link>, onReply: (() -> Unit)? = null, fold: Pair<String, () -> Unit>? = null) {
         group.removeAllViews()
-        group.visibility = if (links.isEmpty() && onReply == null) View.GONE else View.VISIBLE
+        group.visibility = if (links.isEmpty() && onReply == null && fold == null) View.GONE else View.VISIBLE
         fun add(label: String, action: () -> Unit) = group.addView(Chip(group.context).apply {
             text = label
             // Not textSize: the chip would still be as wide as its usual, larger text.
@@ -464,7 +505,12 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             setOnClickListener { action() }
         })
         if (onReply != null) add(group.context.getString(R.string.page_reply), onReply)
+        fold?.let { (label, action) -> add(label, action) }
         links.forEach { link -> add(link.label) { listener.onLink(link) } }
+    }
+
+    private fun View.resize(size: Int) {
+        if (layoutParams.width != size) layoutParams = layoutParams.apply { width = size; height = size }
     }
 
     // --- Everything else ---

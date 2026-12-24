@@ -36,6 +36,7 @@ object PageParser {
         private val blocks = mutableListOf<Block>()
         private var next: String? = null
         private var replyForm: SiteForm? = null
+        private var conversation: List<Block.Post>? = null
 
         fun read(): SitePage {
             val posters = POSTERS.findAll(body.html()).toList().lastOrNull()?.groupValues?.get(1)
@@ -44,6 +45,8 @@ object PageParser {
             clean()
             posters?.let(::readPosters)
             walk(body)
+            // An open conversation comes inside its forum's list: only it is shown, not what goes around it.
+            conversation?.let { return SitePage(url, module, place, emptyList(), emptyList(), it, null, replyForm) }
             return SitePage(url, module, place, tabs, actions, preview(profile(tidy(blocks)), pdf), next, replyForm, contents)
         }
 
@@ -564,6 +567,8 @@ object PageParser {
             }
             if (messages.none { it.id() == "mensaje_$open" }) return
             val depths = HashMap<String, Int>()
+            val authors = HashMap<String, Person?>()
+            val posts = mutableListOf<Block.Post>()
             for (m in messages) {
                 val messageId = m.id().removePrefix("mensaje_")
                 val parent = m.selectFirst("ul.menu a[href^=#mensaje_]")?.attr("href")?.removePrefix("#mensaje_")
@@ -573,7 +578,8 @@ object PageParser {
                 val byline = if (isRoot) head else m.selectFirst(".autor")
                 val face = m.selectFirst(".texto > img.avatar")
                 val author = byline?.let(::person)
-                blocks += Block.Post(
+                authors[messageId] = author
+                posts += Block.Post(
                     id = messageId,
                     title = if (isRoot) title else "",
                     url = null,
@@ -584,8 +590,11 @@ object PageParser {
                     star = byline?.let(::star),
                     isUnread = m.hasClass("nuevo") || m.hasClass("connuevo") || (isRoot && e.hasClass("new")),
                     canReply = m.selectFirst("a[href*=responder]") != null,
+                    answers = if (depth > 1) authors[parent]?.name.orEmpty() else "",
+                    isByStarter = !isRoot && author?.url != null && author.url == authors[id]?.url,
                 )
             }
+            conversation = posts
         }
 
         private fun mail(e: Element) {

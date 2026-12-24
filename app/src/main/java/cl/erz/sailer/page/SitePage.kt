@@ -105,6 +105,10 @@ sealed interface Block {
         val isUnread: Boolean = false,
         val links: List<Link> = emptyList(),
         val canReply: Boolean = false,
+        /** In a conversation, the name of who it answers, if it isn't who started it. */
+        val answers: String = "",
+        /** A reply by whoever started the conversation. */
+        val isByStarter: Boolean = false,
     ) : Block
 
     /** A row of a details table. If it lists [people], [html] is whatever else it says and [more] answers with all of them. */

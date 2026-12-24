@@ -108,8 +108,30 @@ class PageParserTest {
         val posts = page(thread, "foro/?offset=0&id_mensaje=11").blocks.map { it as Block.Post }
         assertEquals(listOf(0, 1, 2), posts.map { it.depth })
         assertEquals(listOf("Ana", "Beto", "Ana"), posts.map { it.person?.name })
+        assertEquals(listOf("", "", "Beto"), posts.map { it.answers })
+        assertEquals(listOf(false, false, true), posts.map { it.isByStarter })
         assertTrue(posts[0].canReply)
         assertTrue(page(thread, "foro/?offset=0&id_mensaje=99").blocks.isEmpty())
+    }
+
+    @Test fun openConversationComesAlone() {
+        val around = """<ul class="modulo"><li class="sel"><a href="${course}foro/">Todos</a></li><li><a href="${course}foro/mis">Mis</a></li></ul><a class="boton" href="${course}foro/mensaje?id_tema=">Agregar</a>"""
+        val pages = """<ul class="paginas"><li class="siguiente"><a href="${course}foro/?offset=1">Siguiente</a></li></ul>"""
+        val other = thread.replace("raiz_10", "raiz_20").replace("mensaje_1", "mensaje_2")
+        val open = page(around + other + thread + pages, "foro/?offset=0&id_mensaje=11")
+        assertEquals(listOf("10", "11", "12"), open.blocks.map { (it as Block.Post).id })
+        assertEquals(null, open.next)
+        assertTrue(open.tabs.isEmpty() && open.actions.isEmpty())
+        val list = page(around + other + thread + pages)
+        assertEquals("${course}foro/?offset=1", list.next)
+        assertEquals(2, list.blocks.size)
+    }
+
+    @Test fun threadLinesGoOnWhileThereAreRepliesToCome() {
+        // 0 root; 1 a; 2 a1; 3 a1x; 2 a2; 1 b
+        val depths = listOf(0, 1, 2, 3, 2, 1)
+        assertEquals(listOf(emptySet(), setOf(1), setOf(1, 2), setOf(1, 2), setOf(1), emptySet()), Thread.openLevels(depths).map { it - 0 })
+        assertEquals(listOf(5, 3, 1, 0, 0, 0), depths.indices.map { Thread.replies(depths, it) })
     }
 
     @Test fun forumShowsWhatPeopleAreInTheCourse() {

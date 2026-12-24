@@ -163,6 +163,19 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         }
 
         loadHome()
+        // Closed by Android while something else was open: back to the page that was here.
+        savedInstanceState?.getStringArrayList(STATE_PAGES)?.let { pages ->
+            pendingUrl = pages.removeLastOrNull()
+            pageHistory.addAll(pages)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!::binding.isInitialized) return
+        // Not there yet since the last time.
+        val pages = if (isShowingPage) pageHistory.toList() else pageHistory + listOfNotNull(pendingUrl)
+        if (pages.isNotEmpty() && !preferWeb) outState.putStringArrayList(STATE_PAGES, ArrayList(pages))
     }
 
     override fun onResume() {
@@ -867,6 +880,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
     }
 
     companion object {
+        private const val STATE_PAGES = "pages"
         private const val MENU_RELOAD = 1000
         private const val HOME_URL = "https://www.u-cursos.cl/"
         private const val LOGIN_PATH = "/login"

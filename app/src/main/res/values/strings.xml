@@ -115,6 +115,14 @@
     <string name="page_error_network">No se pudo cargar la página. Revisa tu conexión.</string>
     <string name="page_error_session">Tu sesión expiró. Vuelve a abrir la página.</string>
     <string name="page_save_failed">No se pudo guardar el cambio</string>
+    <string name="page_starter">Autor</string>
+    <string name="page_answers">responde a %1$s</string>
+    <string name="page_fold">Ocultar respuestas</string>
+    <plurals name="page_unfold">
+        <item quantity="one">Ver %1$d respuesta</item>
+        <item quantity="many">Ver %1$d de respuestas</item>
+        <item quantity="other">Ver %1$d respuestas</item>
+    </plurals>
     <string name="page_reply">Responder</string>
     <string name="page_people">%1$s (%2$d)</string>
     <string name="page_readers">Visto por</string>
