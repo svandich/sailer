@@ -21,7 +21,7 @@
     <color name="okText">#6FD3A2</color>
     <color name="infoText">@color/foam</color>
     <color name="logoJib">#FFFFFF</color>
-    <color name="logoHull">@color/foam</color>
+    <color name="logoHull">@color/lagoon</color>
 
     <color name="classic_colorPrimary">#649DE8</color>
     <color name="classic_onPrimary">#000000</color>

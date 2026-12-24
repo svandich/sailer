@@ -6,7 +6,7 @@
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path
-        android:fillColor="@color/sunsail"
+        android:fillColor="@color/rose"
         android:pathData="M34,5C44,16 50,30 51,43H34Z" />
     <path
         android:fillColor="@color/logoJib"

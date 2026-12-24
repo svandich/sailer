@@ -10,13 +10,13 @@ change it here, in `app/src/main/res/values*/colors.xml`, and in sailer-web's
 
 ## Personality
 
-Calm, clear, nautical — without being a theme park. Deep sea teals carry the
-UI; a single warm amber ("the sail") is the only loud color, reserved for the
-one thing you want tapped. Minimal chrome, generous spacing, rounded shapes.
+Calm, clear, nautical — without being a theme park. Sea green on near-black
+carries the UI; a single rose ("the sail") is the only loud color, reserved for
+the one thing you want tapped. Backgrounds are flat: no gradients. Minimal chrome, generous spacing, rounded shapes.
 
 ## Logo
 
-A boat with two sails: a convex amber **mainsail**, a smaller **jib**, and a
+A boat with two sails: a convex rose **mainsail**, a smaller **jib**, and a
 curved hull. The gap between the sails is the mast — it's never drawn.
 64×64 grid:
 
@@ -28,16 +28,16 @@ hull      M7 48H57C54 54 48 58 40 58H20C14 58 9 54 7 48Z
 
 | Variant | Mainsail | Jib | Hull | Use |
 |---|---|---|---|---|
-| `logo.svg` (light bg) | Sunsail | Lagoon | Harbor | Light surfaces, docs |
-| `logo-on-dark.svg` | Sunsail | White | Foam | Harbor/Abyss/dark surfaces, launcher icon |
+| `logo.svg` (light bg) | Rose | Lagoon | Reef | Light surfaces, docs |
+| `logo-on-dark.svg` | Rose | White | Lagoon | Dark surfaces, launcher icon (not over green: Rose disappears on it) |
 | `logo-mono.svg` | currentColor | currentColor | currentColor | Notification icon, themed (Material You) icon, one-color print |
 
-App: `drawable/ic_launcher_foreground.xml` (on-dark, over Harbor
+App: `drawable/ic_launcher_foreground.xml` (on-dark, over `#121212`
 `ic_launcher_background.xml`), `drawable/ic_launcher_monochrome.xml`,
 `drawable/loading_boat.xml` (uses theme colors, so it follows day/night).
 
 Rules: keep clear space of at least ¼ of the logo's width around it; never
-recolor the mainsail to anything but Sunsail (except mono); don't add a mast
+recolor the mainsail to anything but Rose (except mono); don't add a mast
 line, outline, or shadow; minimum size 16 px.
 
 ## Color
@@ -46,15 +46,12 @@ line, outline, or shadow; minimum size 16 px.
 
 | Token | Hex | Role |
 |---|---|---|
-| **Abyss** | `#083E4A` | Deepest teal. |
-| **Harbor** | `#0B5566` | Primary brand color: launcher icon, logo. |
-| **Reef** | `#288075` | Status bar over Lagoon (dark), the web's header. `infoText` (light). |
-| **Lagoon** | `#369E80` | The app's top bar in dark, with white text. `colorPrimary` (night). White on it is 3.3:1: fine for titles, not for small text. |
-| **Foam** | `#A9D3DD` | Soft teal for text/shapes on Abyss/Harbor; logo hull on dark. |
-| **Mist** | `#E8F3F6` | Tinted light surface: alternating sections, selected rows, chips. |
-| **Rose** | `#E36F9A` | The accent in dark. One primary action per screen (FAB, main CTA), highlights, tab indicator. Text on it is black. `colorAccent`. |
+| **Reef** | `#288075` | Status bar over Lagoon (dark), logo hull on light. `infoText` (light). |
+| **Lagoon** | `#369E80` | The app's top bar in dark, with white text; the web's buttons and wave; logo hull on dark. `colorPrimary` (night). White on it is 3.3:1: fine for titles, not for small text. |
+| **Foam** | `#A9D3DD` | `infoText` (night). |
+| **Rose** | `#E36F9A` | The accent in dark, and the logo's mainsail. One primary action per screen (FAB, main CTA), highlights, tab indicator. Text on it is black. `colorAccent`. |
 | **Berry** | `#A8325F` | Rose for *text* on light backgrounds (6.4:1 on white). Not used by the app now: Ralsei Light has its own accentText. |
-| **Sunsail** | `#F2A63A` | The logo's mainsail, and the scanner's "pending". |
+| **Sunsail** | `#F2A63A` | The scanner's "pending" (`scannerPending`). |
 
 ### Signals
 
@@ -82,7 +79,7 @@ The website always uses the dark column, the app's default, whatever the system'
 | onAccent | `#FFFFFF` | `#000000` | `sailerOnAccent` | `--on-accent` |
 | background | `#FFFFFF` | `#121212` | `windowBackground` | `--bg` |
 | surface | `#FFFFFF` | `#1E1E1E` | `sailerSurface` | `--surface` |
-| surfaceAlt | Mist | `#172226` | — (web only for now) | `--surface-alt` |
+| surfaceAlt | — | `#181818` | — (web only for now) | `--surface-alt` |
 | onSurface | `#000` @ 87% | `#FFF` | `sailerOnSurface` | `--on-surface` |
 | onSurfaceMuted | `#000` @ 54–60% | `#FFF` @ 70% | `sailerOnSurfaceMuted` | `--on-surface-muted` |
 | divider | `#E3E3E3` | `#333333` | `sailerDivider` | `--divider` |
@@ -137,8 +134,8 @@ text; dark `hsl(h 25% 20%)` / `hsl(h 35% 62%)`. See `calendar/EventColors.kt`.
 
 ### Contrast checks
 
-Harbor on white 8.4:1 · Lagoon on `#121212` 5.7:1 · Rose on `#121212` 6.3:1 ·
-black on Rose 7.0:1 · Foam on Abyss 7.3:1 · Berry on white 6.4:1.
+Lagoon on `#121212` 5.7:1 · Rose on `#121212` 6.3:1 ·
+black on Rose 7.0:1 · Berry on white 6.4:1.
 
 Ralsei Light's own colors were picked by eye and are under 4.5:1: white on its
 toolbar 2.6:1, on its accent 2.0:1, on its status bar 3.5:1, on its primary
@@ -168,8 +165,8 @@ uppercase, +12% tracking, Rose.
   blocks, dialogs), full pill for buttons and toggles.
 - Spacing on a 4 px grid; screen gutter 16 px on phones, 32 px from 720 px.
 - Buttons at least 48 px tall.
-- Elevation: soft, teal-tinted shadows (`rgba(8,62,74,.08)`), never pure black
-  on light.
+- Elevation: soft shadows; on dark, surfaces are told apart by their color and a
+  divider border.
 
 ## Motion
 

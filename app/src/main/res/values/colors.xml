@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Brand palette (docs/DESIGN.md "Color"). Fixed in both modes; the roles below reference them. -->
-    <color name="abyss">#083E4A</color>
-    <color name="harbor">#0B5566</color>
     <color name="reef">#288075</color>
     <color name="lagoon">#369E80</color>
     <color name="foam">#A9D3DD</color>
-    <color name="mist">#E8F3F6</color>
     <color name="sunsail">#F2A63A</color>
     <color name="rose">#E36F9A</color>
+    <color name="logoBackground">#121212</color>
     <color name="beacon">#D31E17</color>
     <color name="kelp">#2BB673</color>
     <color name="coral">#E5484D</color>
@@ -35,7 +33,7 @@
     <color name="okText">#1B7A4B</color>
     <color name="infoText">@color/reef</color>
     <color name="logoJib">@color/lagoon</color>
-    <color name="logoHull">@color/harbor</color>
+    <color name="logoHull">@color/reef</color>
     <!-- The same roles for the Classic theme: the colors of the site's own
          "Focus" (here) and "Focus Oscuro" (values-night) stylesheets. -->
     <color name="classic_colorPrimary">#C62828</color>
