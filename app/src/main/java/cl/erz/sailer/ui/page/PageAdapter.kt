@@ -339,7 +339,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         group.visibility = if (links.isEmpty() && onReply == null) View.GONE else View.VISIBLE
         fun add(label: String, action: () -> Unit) = group.addView(Chip(group.context).apply {
             text = label
-            textSize = 13f
+            // Not textSize: the chip would still be as wide as its usual, larger text.
+            setTextAppearanceResource(R.style.TextAppearance_Sailer_Chip)
             chipBackgroundColor = ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
             chipStrokeWidth = resources.displayMetrics.density
             chipStrokeColor = ColorStateList.valueOf(palette.divider)

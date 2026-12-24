@@ -122,4 +122,9 @@
         <item name="android:textSize">14sp</item>
         <item name="android:letterSpacing">0</item>
     </style>
+
+    <!-- The actions under a post or a row ("Responder"). -->
+    <style name="TextAppearance.Sailer.Chip" parent="TextAppearance.MaterialComponents.Chip">
+        <item name="android:textSize">13sp</item>
+    </style>
 </resources>
