@@ -313,6 +313,9 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             avatar != null -> bindImage(icon, avatar, isRound = true)
             else -> icon.visibility = View.GONE
         }
+        // A role on its own is a plain face: it needs less room than a photo or a logo.
+        val inset = if (item.icon != null && "/cargos/" in item.icon) view.dp(5) else 0
+        icon.setPadding(inset, inset, inset, inset)
         // In the history, over what was published.
         val isService = item.icon != null && "/servicios/" in item.icon
         bindRole(view, item.person?.role.takeIf { isService || (item.icon == null && avatar != null) })
