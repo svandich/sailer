@@ -29,8 +29,8 @@ has none opens in the real site, so nothing is missing.
   checks students in instantly.
 - **Your courses one tap away.** A side menu with your favorites, this
   semester's courses, communities and institutions.
-- **Your theme and language.** Light or dark, Spanish or English, kept even
-  after you sign out.
+- **Your theme and language.** Ralsei, UCursos+ or Classic (the colors of the
+  website), each light or dark; Spanish or English. Kept even after you sign out.
 
 ## Install
 

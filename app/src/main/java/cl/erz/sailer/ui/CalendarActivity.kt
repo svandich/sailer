@@ -10,7 +10,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -56,7 +55,7 @@ import java.util.Locale
  * its month page for holidays); pages it has no native version of (Agregar
  * Evento, Configuración, Coordinador, an event's own page) open in MainActivity.
  */
-class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridView.Listener {
+class CalendarActivity : SailerActivity(), TimeGridView.Listener, MonthGridView.Listener {
 
     private lateinit var binding: ActivityCalendarBinding
     private lateinit var repository: CalendarRepository

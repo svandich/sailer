@@ -6,12 +6,21 @@
         app:title="@string/settings_category_appearance">
 
         <ListPreference
-            app:defaultValue="auto"
+            app:defaultValue="ralsei"
             app:entries="@array/theme_entries"
             app:entryValues="@array/theme_values"
             app:iconSpaceReserved="false"
             app:key="theme"
             app:title="@string/settings_theme"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:defaultValue="dark"
+            app:entries="@array/mode_entries"
+            app:entryValues="@array/mode_values"
+            app:iconSpaceReserved="false"
+            app:key="theme_mode"
+            app:title="@string/settings_mode"
             app:useSimpleSummaryProvider="true" />
 
         <ListPreference

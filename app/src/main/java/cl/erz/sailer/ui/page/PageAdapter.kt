@@ -288,7 +288,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         val star = stars[original.url] ?: original
         fun draw(isOn: Boolean) {
             view.setImageResource(if (isOn) R.drawable.ic_star else R.drawable.ic_star_border)
-            view.imageTintList = ColorStateList.valueOf(if (isOn) palette.accent else palette.onSurfaceMuted)
+            view.imageTintList = ColorStateList.valueOf(if (isOn) palette.accentText else palette.onSurfaceMuted)
             view.contentDescription = view.context.getString(if (isOn) R.string.page_star_remove else R.string.page_star_add)
         }
         draw(star.isOn)
@@ -373,7 +373,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             background = rounded(palette.withAlpha(palette.onSurface, 0.10f), 4f)
             clipToOutline = true
             weightSum = 100f
-            addView(View(context).apply { background = rounded(if (block.tone == Tone.OK) palette.ok else palette.accent, 4f) },
+            addView(View(context).apply { background = rounded(if (block.tone == Tone.OK) palette.ok else palette.accentText, 4f) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, block.percent.coerceIn(0f, 100f)))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(8)).apply { topMargin = view.dp(6) })
     }

@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">@color/lagoon</color>
-    <color name="colorPrimaryDark">@color/harbor</color>
-    <color name="colorAccent">@color/sunsail</color>
+    <color name="onPrimary">#000000</color>
+    <color name="toolbar">@color/lagoon</color>
+    <color name="onToolbar">#FFFFFF</color>
+    <color name="statusBar">@color/reef</color>
+    <color name="colorAccent">@color/rose</color>
     <color name="background">#121212</color>
     <color name="surface">#1E1E1E</color>
     <color name="onSurface">#FFFFFF</color>
     <color name="onSurfaceMuted">#B3FFFFFF</color>
-    <color name="accentText">#F2A63A</color>
+    <color name="accentText">@color/rose</color>
     <color name="onAccent">#000000</color>
     <color name="divider">#333333</color>
     <color name="stripe">#0DFFFFFF</color>
@@ -17,8 +20,36 @@
     <color name="errorText">#EF9A9A</color>
     <color name="okText">#6FD3A2</color>
     <color name="infoText">@color/foam</color>
-    <color name="bannerBackground">#4A3B00</color>
-    <color name="bannerText">#FFE082</color>
     <color name="logoJib">#FFFFFF</color>
     <color name="logoHull">@color/foam</color>
+
+    <color name="classic_colorPrimary">#649DE8</color>
+    <color name="classic_onPrimary">#000000</color>
+    <color name="classic_toolbar">#200908</color>
+    <color name="classic_onToolbar">#FFFFFF</color>
+    <color name="classic_statusBar">#140605</color>
+    <color name="classic_colorAccent">#375A7F</color>
+    <color name="classic_onAccent">#FFFFFF</color>
+    <color name="classic_accentText">#649DE8</color>
+    <color name="classic_background">#222222</color>
+    <color name="classic_surface">#2A2A2A</color>
+    <color name="classic_onSurface">#EBEBEB</color>
+    <color name="classic_onSurfaceMuted">#9C9C9C</color>
+    <color name="classic_divider">#333333</color>
+    <color name="classic_stripe">#0DFFFFFF</color>
+    <color name="classic_warnContainer">#484200</color>
+    <color name="classic_onWarnContainer">#CAAD7B</color>
+    <color name="classic_now">#D31E17</color>
+    <color name="classic_errorText">#E96462</color>
+    <color name="classic_okText">#7CB67D</color>
+    <color name="classic_infoText">#61A0BF</color>
+
+    <color name="ucursos_colorPrimary">#73ADE8</color>
+    <color name="ucursos_toolbar">#E82C37</color>
+    <color name="ucursos_statusBar">#D02032</color>
+    <color name="ucursos_colorAccent">#73ADE8</color>
+    <color name="ucursos_background">@color/classic_background</color>
+    <color name="ucursos_surface">@color/classic_surface</color>
+    <color name="ucursos_onAccent">#000000</color>
+    <color name="ucursos_accentText">#70AEFF</color>
 </resources>

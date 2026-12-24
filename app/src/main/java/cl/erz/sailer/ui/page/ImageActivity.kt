@@ -9,7 +9,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.widget.ImageView
-import androidx.appcompat.app.AppCompatActivity
+import cl.erz.sailer.ui.SailerActivity
 import androidx.lifecycle.lifecycleScope
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityImageBinding
@@ -19,7 +19,7 @@ import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 /** A photo, a poster or a message's image, full screen: pinch or double tap to zoom. */
-class ImageActivity : AppCompatActivity() {
+class ImageActivity : SailerActivity() {
 
     private lateinit var image: ImageView
     private val matrix = Matrix()

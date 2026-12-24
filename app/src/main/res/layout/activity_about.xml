@@ -7,7 +7,7 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        style="@style/Widget.MaterialComponents.Toolbar.Primary"
+        style="@style/Widget.Sailer.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:title="@string/nav_about" />
@@ -65,7 +65,7 @@
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="8dp"
                 android:text="@string/about_category_site"
-                android:textColor="?attr/colorAccent"
+                android:textColor="?attr/sailerAccentText"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

@@ -9,7 +9,8 @@ class SailerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Night mode isn't persisted by AppCompat (unlike the app language), so re-apply it every launch.
-        AppSettings.applyTheme(AppSettings.theme(this))
+        AppSettings.migrateTheme(this)
+        AppSettings.applyMode(AppSettings.mode(this))
         if (BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
         }

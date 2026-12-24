@@ -3,7 +3,6 @@ package cl.erz.sailer.ui
 import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import cl.erz.sailer.BuildConfig
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityAboutBinding
@@ -13,7 +12,7 @@ import cl.erz.sailer.databinding.ActivityAboutBinding
  * Uso, Privacidad, Accesibilidad), which MainActivity hides. The links open
  * in MainActivity's WebView, like any other site page.
  */
-class AboutActivity : AppCompatActivity() {
+class AboutActivity : SailerActivity() {
 
     private lateinit var binding: ActivityAboutBinding
 

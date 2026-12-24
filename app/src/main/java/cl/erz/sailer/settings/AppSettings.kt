@@ -22,32 +22,40 @@ import androidx.preference.PreferenceManager
 object AppSettings {
 
     const val KEY_THEME = "theme"
+    const val KEY_MODE = "theme_mode"
     const val KEY_LANGUAGE = "language"
     private const val KEY_SITE_DEFAULT_LANGUAGE = "site_default_language"
 
-    /** Follow the system (night mode / locale) instead of a fixed value. */
+    /** Follow the system's language instead of a fixed one. */
     const val AUTO = "auto"
 
-    private const val DEFAULT_LIGHT_THEME = "focus"
-    private const val DEFAULT_DARK_THEME = "focus-dark"
+    private const val LIGHT_SITE_THEME = "focus"
+    private const val DARK_SITE_THEME = "focus-dark"
     private const val DEFAULT_LANGUAGE = "es"
     private val SUPPORTED_LANGUAGES = setOf("es", "en")
 
-    fun theme(context: Context): String =
-        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_THEME, AUTO) ?: AUTO
+    fun theme(context: Context): AppTheme =
+        AppTheme.of(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_THEME, null))
 
     /** Kept by AppCompat itself (per-app language), so it also reflects the system's per-app setting. */
     fun language(): String =
         AppCompatDelegate.getApplicationLocales()[0]?.language?.takeIf { it in SUPPORTED_LANGUAGES } ?: AUTO
 
-    fun applyTheme(theme: String) {
-        AppCompatDelegate.setDefaultNightMode(
-            when {
-                theme == AUTO -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                theme.endsWith("-dark") -> AppCompatDelegate.MODE_NIGHT_YES
-                else -> AppCompatDelegate.MODE_NIGHT_NO
-            }
-        )
+    fun mode(context: Context): ThemeMode =
+        ThemeMode.of(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_MODE, null))
+
+    /** The theme's colors are each activity's style instead, see ui/SailerActivity. */
+    fun applyMode(mode: ThemeMode) = AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+
+    /** Splits the choice of older versions, when theme and mode were one setting. */
+    fun migrateTheme(context: Context) {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val old = preferences.getString(KEY_THEME, null)
+        if (old == null || KEY_MODE in preferences) return
+        preferences.edit()
+            .putString(KEY_THEME, AppTheme.ofOldTheme(old).id)
+            .putString(KEY_MODE, ThemeMode.ofOldTheme(old).id)
+            .apply()
     }
 
     fun applyLanguage(language: String) {
@@ -57,12 +65,10 @@ object AppSettings {
         )
     }
 
-    /** The u-cursos.cl theme matching the current choice, resolving [AUTO] against the UI's night mode. */
+    /** The u-cursos.cl theme for its own pages: "Focus", as light or dark as the app is. */
     fun siteTheme(context: Context): String {
-        val theme = theme(context)
-        if (theme != AUTO) return theme
         val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return if (night == Configuration.UI_MODE_NIGHT_YES) DEFAULT_DARK_THEME else DEFAULT_LIGHT_THEME
+        return if (night == Configuration.UI_MODE_NIGHT_YES) DARK_SITE_THEME else LIGHT_SITE_THEME
     }
 
     /**

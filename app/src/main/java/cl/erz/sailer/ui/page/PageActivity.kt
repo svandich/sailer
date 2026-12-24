@@ -3,7 +3,7 @@ package cl.erz.sailer.ui.page
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import cl.erz.sailer.ui.SailerActivity
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivityPageBinding
 import cl.erz.sailer.page.SitePage
@@ -14,7 +14,7 @@ import cl.erz.sailer.ui.MainActivity
 import cl.erz.sailer.ui.SectionSelector
 
 /** A page opened from another: a message, a file, someone's profile. */
-class PageActivity : AppCompatActivity(), PageFragment.Host {
+class PageActivity : SailerActivity(), PageFragment.Host {
 
     private lateinit var binding: ActivityPageBinding
     private lateinit var selector: SectionSelector

@@ -38,7 +38,6 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.view.GravityCompat
@@ -83,7 +82,7 @@ import kotlin.math.pow
  * session - and with them, anything picked through the site itself - and its
  * links by [AboutActivity].
  */
-class MainActivity : AppCompatActivity(), PageFragment.Host {
+class MainActivity : SailerActivity(), PageFragment.Host {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var credentialStore: SecureCredentialStore

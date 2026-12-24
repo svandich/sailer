@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Ralsei, the default. Each theme is one style whose colors have a light and
+         a night version; settings/AppTheme picks the style, ThemeMode the version. -->
     <style name="Theme.Sailer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorOnPrimary">@color/onPrimary</item>
+        <item name="colorPrimaryDark">@color/statusBar</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor" tools:targetApi="l">@color/colorPrimaryDark</item>
+        <item name="android:statusBarColor">@color/statusBar</item>
+        <item name="sailerToolbar">@color/toolbar</item>
+        <item name="sailerOnToolbar">@color/onToolbar</item>
         <item name="sailerSurface">@color/surface</item>
         <item name="sailerOnSurface">@color/onSurface</item>
         <item name="sailerOnSurfaceMuted">@color/onSurfaceMuted</item>
@@ -19,6 +24,86 @@
         <item name="sailerOk">@color/okText</item>
         <item name="sailerWrong">@color/errorText</item>
         <item name="sailerInfo">@color/infoText</item>
+    </style>
+
+    <!-- The colors of the webpage. -->
+    <style name="Theme.Sailer.Classic">
+        <item name="colorPrimary">@color/classic_colorPrimary</item>
+        <item name="colorOnPrimary">@color/classic_onPrimary</item>
+        <item name="colorPrimaryDark">@color/classic_statusBar</item>
+        <item name="colorAccent">@color/classic_colorAccent</item>
+        <item name="android:windowBackground">@color/classic_background</item>
+        <item name="android:statusBarColor">@color/classic_statusBar</item>
+        <item name="sailerToolbar">@color/classic_toolbar</item>
+        <item name="sailerOnToolbar">@color/classic_onToolbar</item>
+        <item name="sailerSurface">@color/classic_surface</item>
+        <item name="sailerOnSurface">@color/classic_onSurface</item>
+        <item name="sailerOnSurfaceMuted">@color/classic_onSurfaceMuted</item>
+        <item name="sailerOnAccent">@color/classic_onAccent</item>
+        <item name="sailerAccentText">@color/classic_accentText</item>
+        <item name="sailerDivider">@color/classic_divider</item>
+        <item name="sailerStripe">@color/classic_stripe</item>
+        <item name="sailerWarnContainer">@color/classic_warnContainer</item>
+        <item name="sailerOnWarnContainer">@color/classic_onWarnContainer</item>
+        <item name="sailerNow">@color/classic_now</item>
+        <item name="sailerOk">@color/classic_okText</item>
+        <item name="sailerWrong">@color/classic_errorText</item>
+        <item name="sailerInfo">@color/classic_infoText</item>
+        <item name="colorSurface">@color/classic_surface</item>
+        <item name="colorOnSurface">@color/classic_onSurface</item>
+        <!-- Checked boxes and switches: in the primary color, not the button one. -->
+        <item name="colorControlActivated">@color/classic_colorPrimary</item>
+        <!-- Flat surfaces, and buttons in its button color. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialButtonStyle">@style/Widget.Sailer.Classic.Button</item>
+    </style>
+
+    <!-- UCursos+: our own version of Classic. -->
+    <style name="Theme.Sailer.UCursos" parent="Theme.Sailer.Classic">
+        <item name="colorPrimary">@color/ucursos_colorPrimary</item>
+        <item name="colorPrimaryDark">@color/ucursos_statusBar</item>
+        <item name="colorAccent">@color/ucursos_colorAccent</item>
+        <item name="colorControlActivated">@color/ucursos_colorPrimary</item>
+        <item name="android:statusBarColor">@color/ucursos_statusBar</item>
+        <item name="android:windowBackground">@color/ucursos_background</item>
+        <item name="colorSurface">@color/ucursos_surface</item>
+        <item name="sailerSurface">@color/ucursos_surface</item>
+        <item name="sailerToolbar">@color/ucursos_toolbar</item>
+        <item name="sailerOnAccent">@color/ucursos_onAccent</item>
+        <item name="sailerAccentText">@color/ucursos_accentText</item>
+    </style>
+
+    <!-- SettingsActivity: the preference headings are written in colorAccent. -->
+    <style name="ThemeOverlay.Sailer.Preferences" parent="">
+        <item name="colorAccent">?attr/sailerAccentText</item>
+    </style>
+
+    <style name="Widget.Sailer.Classic.Button" parent="Widget.MaterialComponents.Button">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Sailer.Classic.Button</item>
+    </style>
+
+    <style name="ThemeOverlay.Sailer.Classic.Button" parent="">
+        <item name="colorPrimary">?attr/colorAccent</item>
+        <item name="colorOnPrimary">?attr/sailerOnAccent</item>
+    </style>
+
+    <style name="Widget.Sailer.Toolbar" parent="Widget.MaterialComponents.Toolbar.Primary">
+        <item name="android:background">?attr/sailerToolbar</item>
+        <item name="titleTextColor">?attr/sailerOnToolbar</item>
+        <item name="subtitleTextColor">?attr/sailerOnToolbar</item>
+        <item name="navigationIconTint">?attr/sailerOnToolbar</item>
+        <item name="android:theme">@style/ThemeOverlay.Sailer.Toolbar</item>
+    </style>
+
+    <style name="ThemeOverlay.Sailer.Toolbar" parent="ThemeOverlay.MaterialComponents.Toolbar.Primary">
+        <item name="colorOnPrimary">?attr/sailerOnToolbar</item>
+        <item name="colorControlNormal">?attr/sailerOnToolbar</item>
+        <item name="actionMenuTextColor">?attr/sailerOnToolbar</item>
+        <!-- The search field in it. -->
+        <item name="colorControlActivated">?attr/sailerOnToolbar</item>
+        <item name="android:editTextColor">?attr/sailerOnToolbar</item>
+        <item name="editTextColor">?attr/sailerOnToolbar</item>
+        <item name="android:textColorHint">?attr/sailerOnToolbar</item>
     </style>
 
     <!-- Full-screen camera: drawn behind transparent system bars, always dark. -->

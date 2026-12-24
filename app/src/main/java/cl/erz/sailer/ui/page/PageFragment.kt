@@ -131,7 +131,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 if (dy > 0) binding.action.shrink() else if (dy < 0) binding.action.extend()
             }
         })
-        binding.swipe.setColorSchemeColors(palette.accent)
+        binding.swipe.setColorSchemeColors(palette.accentText)
         binding.swipe.setProgressBackgroundColorSchemeColor(palette.surface)
         binding.swipe.setOnRefreshListener { reload() }
         binding.errorRetry.setOnClickListener { reload() }

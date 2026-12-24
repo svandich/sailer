@@ -3,25 +3,29 @@
     <!-- Brand palette (docs/DESIGN.md "Color"). Fixed in both modes; the roles below reference them. -->
     <color name="abyss">#083E4A</color>
     <color name="harbor">#0B5566</color>
-    <color name="lagoon">#3E8FA3</color>
+    <color name="reef">#288075</color>
+    <color name="lagoon">#369E80</color>
     <color name="foam">#A9D3DD</color>
     <color name="mist">#E8F3F6</color>
     <color name="sunsail">#F2A63A</color>
-    <color name="teak">#A45F00</color>
+    <color name="rose">#E36F9A</color>
     <color name="beacon">#D31E17</color>
     <color name="kelp">#2BB673</color>
     <color name="coral">#E5484D</color>
 
-    <!-- Semantic roles. -->
-    <color name="colorPrimary">@color/harbor</color>
-    <color name="colorPrimaryDark">@color/abyss</color>
-    <color name="colorAccent">@color/sunsail</color>
+    <!-- Semantic roles, for the Ralsei theme. -->
+    <color name="colorPrimary">#1B9878</color>
+    <color name="onPrimary">#FFFFFF</color>
+    <color name="toolbar">#42B379</color>
+    <color name="onToolbar">#FFFFFF</color>
+    <color name="statusBar">#219C6D</color>
+    <color name="colorAccent">#FB9DA2</color>
     <color name="background">#FFFFFF</color>
     <color name="surface">#FFFFFF</color>
     <color name="onSurface">#DE000000</color>
     <color name="onSurfaceMuted">#8A000000</color>
-    <color name="accentText">#A45F00</color>
-    <color name="onAccent">#000000</color>
+    <color name="accentText">#E2556A</color>
+    <color name="onAccent">#FFFFFF</color>
     <color name="divider">#E3E3E3</color>
     <color name="stripe">#08000000</color>
     <color name="warnContainer">#FFF9D5</color>
@@ -29,11 +33,42 @@
     <color name="now">@color/beacon</color>
     <color name="errorText">#C62828</color>
     <color name="okText">#1B7A4B</color>
-    <color name="infoText">@color/harbor</color>
-    <color name="bannerBackground">#FFF3CD</color>
-    <color name="bannerText">#7A5B00</color>
+    <color name="infoText">@color/reef</color>
     <color name="logoJib">@color/lagoon</color>
     <color name="logoHull">@color/harbor</color>
+    <!-- The same roles for the Classic theme: the colors of the site's own
+         "Focus" (here) and "Focus Oscuro" (values-night) stylesheets. -->
+    <color name="classic_colorPrimary">#C62828</color>
+    <color name="classic_onPrimary">#FFFFFF</color>
+    <color name="classic_toolbar">#C62828</color>
+    <color name="classic_onToolbar">#FFFFFF</color>
+    <color name="classic_statusBar">#9B1F1F</color>
+    <color name="classic_colorAccent">#2F8484</color>
+    <color name="classic_onAccent">#FFFFFF</color>
+    <color name="classic_accentText">#8F6916</color>
+    <color name="classic_background">#FFFFFF</color>
+    <color name="classic_surface">#F7F7F7</color>
+    <color name="classic_onSurface">#333333</color>
+    <color name="classic_onSurfaceMuted">#666666</color>
+    <color name="classic_divider">#D5D5D5</color>
+    <color name="classic_stripe">#0A000000</color>
+    <color name="classic_warnContainer">#FFFADD</color>
+    <color name="classic_onWarnContainer">#8A6D3B</color>
+    <color name="classic_now">#E00000</color>
+    <color name="classic_errorText">#A94442</color>
+    <color name="classic_okText">#3C763D</color>
+    <color name="classic_infoText">#31708F</color>
+
+    <!-- What the UCursos+ theme (our own version) changes from Classic. -->
+    <color name="ucursos_colorPrimary">#72C247</color>
+    <color name="ucursos_toolbar">#E8512C</color>
+    <color name="ucursos_statusBar">#CF2C20</color>
+    <color name="ucursos_colorAccent">#C2E269</color>
+    <color name="ucursos_background">#FFFBEB</color>
+    <color name="ucursos_surface">#FDF6DD</color>
+    <color name="ucursos_onAccent">#000000</color>
+    <color name="ucursos_accentText">#7DBB3E</color>
+
     <!-- AttendanceScannerActivity: always dark, over the camera. -->
     <color name="scannerScrim">#66000000</color>
     <color name="scannerSheet">#E6101416</color>

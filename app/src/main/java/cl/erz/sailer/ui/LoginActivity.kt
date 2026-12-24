@@ -2,7 +2,6 @@ package cl.erz.sailer.ui
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import cl.erz.sailer.R
 import cl.erz.sailer.auth.LoginResult
@@ -18,7 +17,7 @@ import kotlinx.coroutines.launch
  * credentials are saved with [SecureCredentialStore] so [MainActivity] can
  * retry a login automatically later without asking again.
  */
-class LoginActivity : AppCompatActivity() {
+class LoginActivity : SailerActivity() {
 
     private lateinit var binding: ActivityLoginBinding
     private lateinit var credentialStore: SecureCredentialStore

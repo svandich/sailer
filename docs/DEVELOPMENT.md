@@ -136,6 +136,7 @@ app/src/main/java/cl/erz/sailer/
   page/                       - the site's pages and forms: fetching, reading, routes, downloads
   settings/
     AppSettings.kt            - language/theme choices, applied natively and to the site
+    AppTheme.kt               - the themes and modes to choose from
   site/
     SiteMenu.kt               - reads the site's side menu into the native drawer
     SiteIcons.kt              - loads and caches icons, avatars and photos
@@ -143,6 +144,7 @@ app/src/main/java/cl/erz/sailer/
   ui/
     LoginActivity.kt          - native login form
     MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
+    SailerActivity.kt         - base of every screen but the scanner: applies the theme
     SettingsActivity.kt       - language/theme preferences (opened from the drawer)
     AboutActivity.kt          - version and the site's legal links
     SectionSelector.kt        - the section menu in the top bar
@@ -164,6 +166,13 @@ and re-applies any mismatch through the site's own switch URLs
 (`?theme=<focus|focus-dark|classic|classic-dark>`,
 `?_hook=lang&lang=<es|en>`). This matters because each relogin wipes all
 cookies and starts a new server session, which resets both on the site.
+
+A theme (`AppTheme`) is a style (`Theme.Sailer` for Ralsei,
+`Theme.Sailer.UCursos`, `Theme.Sailer.Classic`); `ThemeMode` is the night mode. `SailerActivity` sets the style and
+recreates screens left open behind Ajustes when it changes; AppCompat handles
+the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
+matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,
+a style, its `AppTheme` entry, and its name in `arrays.xml`.
 
 ## Drawer and site chrome
 

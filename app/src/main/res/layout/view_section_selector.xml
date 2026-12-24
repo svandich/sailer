@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/colorOnPrimary"
+            android:textColor="?attr/sailerOnToolbar"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:alpha="0.8"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/colorOnPrimary"
+            android:textColor="?attr/sailerOnToolbar"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -43,5 +43,5 @@
         android:layout_marginEnd="12dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_expand_more"
-        app:tint="?attr/colorOnPrimary" />
+        app:tint="?attr/sailerOnToolbar" />
 </LinearLayout>

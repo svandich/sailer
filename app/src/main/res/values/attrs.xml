@@ -4,6 +4,10 @@
          colorAccent, windowBackground). Code reads them through
          ui/theme/Palette, never directly, so a user-built palette can later
          replace these defaults in one place. See docs/plan.md "Theming". -->
+    <!-- The top bar. Apart from colorPrimary, which also colors controls (a
+         focused field, a dialog's buttons): UCursos+'s is red, its controls green or blue. -->
+    <attr name="sailerToolbar" format="color" />
+    <attr name="sailerOnToolbar" format="color" />
     <attr name="sailerSurface" format="color" />
     <attr name="sailerOnSurface" format="color" />
     <attr name="sailerOnSurfaceMuted" format="color" />

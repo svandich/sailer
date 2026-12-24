@@ -14,7 +14,7 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
-            style="@style/Widget.MaterialComponents.Toolbar.Primary"
+            style="@style/Widget.Sailer.Toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="@string/app_name" />
@@ -39,7 +39,7 @@
                 android:id="@+id/loadingIndicator"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/background"
+                android:background="?android:attr/windowBackground"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:visibility="gone">
@@ -74,7 +74,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/loading_message"
-                    android:textColor="@color/colorPrimary" />
+                    android:textColor="?attr/colorPrimary" />
 
             </LinearLayout>
 
@@ -82,7 +82,7 @@
                 android:id="@+id/offlineContainer"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/background"
+                android:background="?android:attr/windowBackground"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="32dp"
