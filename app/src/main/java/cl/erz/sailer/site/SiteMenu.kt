@@ -6,8 +6,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * u-cursos.cl's own side menu (`#menu`: profile, share/reload, search,
- * contact, logout, and the Favoritos / current semester / Comunidades /
+ * u-cursos.cl's own side menu (`#menu`: profile, contact, logout, and the Favoritos / current semester / Comunidades /
  * Instituciones lists), as read off a logged-in page by [EXTRACT_JS]. The
  * site's menu itself is hidden (see MainActivity) and MainActivity's native
  * drawer is built from this instead.
@@ -21,7 +20,10 @@ data class SiteMenu(
     val actions: List<Row>,
     val sections: List<Section>,
 ) {
-    data class User(val name: String, val href: String, val avatar: String?)
+    data class User(val name: String, val href: String, val avatar: String?) {
+        /** Their Horario; the site's menu only links it for whoever has it in Favoritos. */
+        val schedule: String? get() = PERSON.find(href)?.let { "${it.value}horario/" }
+    }
 
     data class Section(val title: String, val rows: List<Row>)
 
@@ -34,17 +36,14 @@ data class SiteMenu(
         /** [icon] is a white glyph mask, to be tinted like the app's own icons. */
         val isGlyph: Boolean,
         val isSelected: Boolean,
-        val hint: String,
     )
 
     companion object {
         // Row kinds, as set by EXTRACT_JS.
-        const val KIND_SHARE = "share"
-        const val KIND_RELOAD = "reload"
-        const val KIND_SEARCH = "search"
         const val KIND_LOGOUT = "logout"
         const val KIND_LINK = "link"
 
+        private val PERSON = Regex("^https://(?:www\\.)?u-cursos\\.cl/usuario/[^/]+/")
         private const val CACHE_FILE = "site_menu.json"
 
         fun parse(json: String): SiteMenu? = runCatching {
@@ -73,7 +72,6 @@ data class SiteMenu(
                 icon = r.optStringOrNull("icon"),
                 isGlyph = r.optBoolean("glyph"),
                 isSelected = r.optBoolean("sel"),
-                hint = r.optString("hint"),
             )
         }
 
@@ -141,15 +139,6 @@ data class SiteMenu(
                 if (p) {
                     var av = p.querySelector('img');
                     out.user = { name: text(p), href: p.href, avatar: av ? av.src : null };
-                }
-                [].forEach.call(menu.querySelectorAll('.pwa a'), function(a) {
-                    var kind = a.classList.contains('permalink') ? 'share' : 'reload';
-                    out.actions.push(row(kind, text(a.querySelector('.tooltip')) || text(a), a.href, a.querySelector('i')));
-                });
-                var f = menu.querySelector('#widget_buscador form');
-                if (f) {
-                    var q = f.querySelector('input[name=q]'), b = f.querySelector('button');
-                    out.actions.push(row('search', text(b) || (q && q.title) || '', f.action, b, null, { hint: q ? q.placeholder : '' }));
                 }
                 [['li.contact a', 'link'], ['li.logout a', 'logout']].forEach(function(s) {
                     var a = menu.querySelector(s[0]);

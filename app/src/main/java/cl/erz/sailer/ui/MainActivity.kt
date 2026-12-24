@@ -21,8 +21,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.view.animation.LinearInterpolator
@@ -287,10 +285,16 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         place?.actions?.forEachIndexed { i, action ->
             menu.add(Menu.NONE, i, i, action.label).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         }
+        // Native pages are pulled down instead.
+        menu.add(Menu.NONE, MENU_RELOAD, MENU_RELOAD, R.string.calendar_reload)
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == MENU_RELOAD && !isShowingPage) {
+            binding.webView.reload()
+            return true
+        }
         val action = place?.actions?.getOrNull(item.itemId)?.takeUnless { isShowingPage } ?: return super.onOptionsItemSelected(item)
         binding.webView.loadUrl(action.url)
         return true
@@ -309,7 +313,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
     }
 
     /**
-     * Rebuilds the drawer: Inicio and the site's search/share/reload, then the
+     * Rebuilds the drawer: Inicio and the user's Horario, then the
      * site's own lists (Favoritos, the current semester's courses,
      * Comunidades, Instituciones), then Contacto, Ajustes, Acerca and Salir.
      * Without a [site] menu yet, just the app's own rows.
@@ -342,9 +346,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         fun action(kind: String) = actions.firstOrNull { it.kind == kind }
 
         add(menu, GROUP_TOP, getString(R.string.nav_home), R.drawable.ic_home) { loadHome() }
-        action(SiteMenu.KIND_SEARCH)?.let { row -> addRow(menu, GROUP_TOP, row, R.drawable.ic_search) { showSearch(row) } }
-        action(SiteMenu.KIND_SHARE)?.let { row -> addRow(menu, GROUP_TOP, row) { shareCurrentPage() } }
-        action(SiteMenu.KIND_RELOAD)?.let { row -> addRow(menu, GROUP_TOP, row) { if (isShowingPage) pageFragment.reload() else binding.webView.reload() } }
+        site?.user?.schedule?.let { url -> add(menu, GROUP_TOP, getString(R.string.nav_schedule), R.drawable.ic_today) { openSiteUrl(url) } }
 
         var selected: MenuItem? = null
         for (section in site?.sections.orEmpty()) {
@@ -432,54 +434,6 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         else if (url.trimEnd('/') == HOME_URL.trimEnd('/')) loadHome()
         else if (SiteRoutes.isSite(url) && !SiteRoutes.isDownload(url)) openInWebView(url)
         else SiteNavigator.open(this, url)
-    }
-
-    // The site's search box (#widget_buscador), as a dialog.
-    private fun showSearch(row: SiteMenu.Row) {
-        val action = row.href ?: return
-        val input = EditText(this).apply {
-            hint = row.hint
-            isSingleLine = true
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-        }
-        val container = android.widget.FrameLayout(this).apply {
-            setPadding(dp(24), dp(8), dp(24), 0)
-            addView(input)
-        }
-        fun search() {
-            val query = input.text.toString().trim()
-            if (query.isNotEmpty()) {
-                openSiteUrl(Uri.parse(action).buildUpon().appendQueryParameter("q", query).build().toString())
-            }
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(row.label)
-            .setView(container)
-            .setPositiveButton(row.label) { _, _ -> search() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        input.setOnEditorActionListener { _, actionId, event ->
-            // The keyboard's search key, or Enter on a hardware keyboard.
-            val isEnter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                event.action == android.view.KeyEvent.ACTION_DOWN
-            if (actionId != EditorInfo.IME_ACTION_SEARCH && !isEnter) return@setOnEditorActionListener false
-            search()
-            dialog.dismiss()
-            true
-        }
-        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.show()
-        input.requestFocus()
-    }
-
-    // The site's "Compartir" link is the current page's permalink.
-    private fun shareCurrentPage() {
-        val url = (if (isShowingPage) pageFragment.page?.url else binding.webView.url) ?: return
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, url)
-            .putExtra(Intent.EXTRA_SUBJECT, place?.title ?: binding.webView.title)
-        startActivity(Intent.createChooser(send, getString(R.string.share_chooser_title)))
     }
 
     private fun confirmLogout(siteLogoutUrl: String?) {
@@ -865,6 +819,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
     }
 
     companion object {
+        private const val MENU_RELOAD = 1000
         private const val HOME_URL = "https://www.u-cursos.cl/"
         private const val LOGIN_PATH = "/login"
         private const val UCURSOS_HOST = "u-cursos.cl"
