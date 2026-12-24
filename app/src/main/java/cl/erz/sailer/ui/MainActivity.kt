@@ -59,6 +59,7 @@ import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.site.SiteMenu
 import cl.erz.sailer.site.SitePlace
 import cl.erz.sailer.site.Trackers
+import cl.erz.sailer.ui.theme.Palette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -260,14 +261,39 @@ class MainActivity : SailerActivity(), PageFragment.Host {
             drawerActions[item.itemId]?.invoke()
             item.isCheckable
         }
+        val palette = Palette.of(this)
+        binding.drawerSwipe.setColorSchemeColors(palette.accentText)
+        binding.drawerSwipe.setProgressBackgroundColorSchemeColor(palette.surface)
+        // The list that scrolls is inside NavigationView, which doesn't say so itself.
+        binding.drawerSwipe.setOnChildScrollUpCallback { _, _ -> binding.navigationView.getChildAt(0)?.canScrollVertically(-1) == true }
+        binding.drawerSwipe.setOnRefreshListener { refreshMenu() }
         // Until the first page tells us otherwise, show the menu seen last time.
         drawerMenuJson = SiteMenu.readCache(this)
         renderDrawer(drawerMenuJson?.let(SiteMenu::parse))
     }
 
+    /** Ends in [onSiteMessage], with the new menu or why there isn't one. */
+    private fun refreshMenu() {
+        val isLoading = binding.loadingIndicator.visibility == View.VISIBLE
+        when {
+            isLoading -> binding.drawerSwipe.isRefreshing = false // It brings the menu.
+            binding.offlineContainer.visibility == View.VISIBLE || !isUCursosUrl(binding.webView.url.orEmpty()) -> {
+                recoveryAttempts = 0
+                loadHome()
+            }
+            else -> binding.webView.evaluateJavascript(SiteMenu.REFRESH_JS, null)
+        }
+    }
+
     /** A message from the page: its side menu or its [SitePlace]. */
     private fun onSiteMessage(json: String) {
         if (isLoggingOut) return
+        if (json == SiteMenu.REFRESH_FAILED || json == SiteMenu.REFRESH_LOGGED_OUT) {
+            binding.drawerSwipe.isRefreshing = false
+            if (json == SiteMenu.REFRESH_FAILED) SiteNavigator.say(this, getString(R.string.menu_error_network))
+            else (if (isShowingPage) pageHistory.lastOrNull() else binding.webView.url)?.let(::onSessionExpired)
+            return
+        }
         val newPlace = SitePlace.parse(json, getString(R.string.section_history))
         if (newPlace == null) {
             onSiteMenu(json)
@@ -305,6 +331,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
 
     /** A menu extracted from the current page (see [SiteMenu.EXTRACT_JS]). */
     private fun onSiteMenu(json: String) {
+        binding.drawerSwipe.isRefreshing = false
         if (json == drawerMenuJson || isLoggingOut) return
         val site = SiteMenu.parse(json) ?: return
         drawerMenuJson = json
@@ -374,7 +401,10 @@ class MainActivity : SailerActivity(), PageFragment.Host {
         } else {
             add(menu, GROUP_BOTTOM, getString(R.string.nav_logout), R.drawable.ic_logout) { confirmLogout(null) }
         }
-        selected?.let { binding.navigationView.setCheckedItem(it) }
+        // A refreshed menu comes from the home page, whatever is open.
+        val openUrl = if (isShowingPage) pageHistory.lastOrNull() else binding.webView.url
+        val open = drawerUrls.entries.firstOrNull { openUrl?.startsWith(it.value) == true }?.key
+        (open ?: selected?.itemId)?.let { binding.navigationView.setCheckedItem(it) }
 
         val header = binding.navigationView.getHeaderView(0)
         val user = site?.user
@@ -777,6 +807,7 @@ class MainActivity : SailerActivity(), PageFragment.Host {
     }
 
     private fun showOffline() {
+        binding.drawerSwipe.isRefreshing = false
         stopLoadingAnimation()
         binding.loadingIndicator.visibility = View.GONE
         binding.offlineContainer.visibility = View.VISIBLE

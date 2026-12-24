@@ -176,5 +176,38 @@ data class SiteMenu(
                 Promise.all(jobs).then(function() { sailerBridge.postMessage(JSON.stringify(out)); });
             })();
         """
+
+        /** What [REFRESH_JS] posts instead of a menu when it can't get one. */
+        const val REFRESH_FAILED = "menu:failed"
+        const val REFRESH_LOGGED_OUT = "menu:loggedOut"
+
+        /**
+         * Puts the menu and doodle of a freshly fetched page in the current
+         * one, then reads them as usual. The page itself isn't reloaded: it
+         * may have something half written.
+         */
+        const val REFRESH_JS = """
+            fetch('/', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(function(r) {
+                if (!r.ok) throw new Error(r.status);
+                var charset = /charset=([^;]+)/i.exec(r.headers.get('content-type') || '');
+                return r.arrayBuffer().then(function(b) {
+                    return new TextDecoder(charset ? charset[1].trim() : document.characterSet).decode(b);
+                });
+            }).then(function(html) {
+                var fresh = new DOMParser().parseFromString(html, 'text/html');
+                if (!fresh.querySelector('#menu li.logout')) {
+                    sailerBridge.postMessage('$REFRESH_LOGGED_OUT');
+                    return;
+                }
+                ['menu', 'doodle'].forEach(function(id) {
+                    var old = document.getElementById(id), now = fresh.getElementById(id);
+                    if (now) now = document.adoptNode(now);
+                    if (old && now) old.replaceWith(now);
+                    else if (now) document.body.appendChild(now);
+                    else if (old) old.remove();
+                });
+                $EXTRACT_JS
+            }).catch(function() { sailerBridge.postMessage('$REFRESH_FAILED'); });
+        """
     }
 }
