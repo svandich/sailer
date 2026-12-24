@@ -44,6 +44,13 @@ object AppSettings {
     fun mode(context: Context): ThemeMode =
         ThemeMode.of(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_MODE, null))
 
+    fun saveTheme(context: Context, theme: AppTheme, mode: ThemeMode) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(KEY_THEME, theme.id)
+            .putString(KEY_MODE, mode.id)
+            .apply()
+    }
+
     /** The theme's colors are each activity's style instead, see ui/SailerActivity. */
     fun applyMode(mode: ThemeMode) = AppCompatDelegate.setDefaultNightMode(mode.nightMode)
 

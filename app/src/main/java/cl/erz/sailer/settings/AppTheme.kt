@@ -1,19 +1,20 @@
 package cl.erz.sailer.settings
 
+import androidx.annotation.StringRes
 import androidx.annotation.StyleRes
 import androidx.appcompat.app.AppCompatDelegate
 import cl.erz.sailer.R
 
 /** The sets of colors to choose from in Ajustes. Each has a light and a dark version, see [ThemeMode]. */
-enum class AppTheme(val id: String, @StyleRes val style: Int) {
-    RALSEI("ralsei", R.style.Theme_Sailer),
-    UCURSOS("ucursos", R.style.Theme_Sailer_UCursos),
+enum class AppTheme(val id: String, @StyleRes val style: Int, @StringRes val title: Int, @StringRes val about: Int) {
+    RALSEI("ralsei", R.style.Theme_Sailer, R.string.theme_ralsei, R.string.theme_ralsei_about),
+    UCURSOS("ucursos", R.style.Theme_Sailer_UCursos, R.string.theme_ucursos, R.string.theme_ucursos_about),
 
     /** The colors of the webpage. */
-    CLASSIC("classic", R.style.Theme_Sailer_Classic),
+    CLASSIC("classic", R.style.Theme_Sailer_Classic, R.string.theme_classic, R.string.theme_classic_about),
 
     /** Wes Bos's editor theme. */
-    COBALT2("cobalt2", R.style.Theme_Sailer_Cobalt2);
+    COBALT2("cobalt2", R.style.Theme_Sailer_Cobalt2, R.string.theme_cobalt2, R.string.theme_cobalt2_about);
 
     companion object {
         val DEFAULT = RALSEI

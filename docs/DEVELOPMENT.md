@@ -148,12 +148,14 @@ app/src/main/java/cl/erz/sailer/
     MainActivity.kt           - hosts u-cursos.cl in a left-drawer shell, auto-recovers on failure
     SailerActivity.kt         - base of every screen but the scanner: applies the theme
     SettingsActivity.kt       - language/theme preferences (opened from the drawer)
+    ThemePickerActivity.kt    - swipe through the themes, seen on small phones
     AboutActivity.kt          - version and the site's legal links
     SectionSelector.kt        - the section menu in the top bar
     page/                     - native pages, forms, charts, the photo and PDF viewers
     CalendarActivity.kt       - native Horario / course Calendario (+ ui/calendar/ views)
     AttendanceScannerActivity.kt - QR attendance scanner
     theme/Palette.kt          - every color native drawing uses (see DESIGN.md)
+    theme/ThemePreview.kt     - the small phone that shows a theme
 ```
 
 ## Language and theme
@@ -174,7 +176,11 @@ A theme (`AppTheme`) is a style (`Theme.Sailer` for Ralsei,
 recreates screens left open behind Ajustes when it changes; AppCompat handles
 the mode. The site's own pages are shown in `focus` or `focus-dark`, whichever
 matches the mode. To add a theme: its colors in `values/` and `values-night/colors.xml`,
-a style, its `AppTheme` entry, and its name in `arrays.xml`.
+a style, and its `AppTheme` entry with its name and one line about it.
+
+The theme is picked in `ThemePickerActivity`: one phone per theme, drawn by
+`ThemePreview` from the theme's `Palette`, on a screen that blends its own colors
+between the two themes the swipe is at. A new theme shows up there by itself.
 
 ## Conversations and lists
 

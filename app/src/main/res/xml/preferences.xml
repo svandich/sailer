@@ -5,14 +5,12 @@
         app:iconSpaceReserved="false"
         app:title="@string/settings_category_appearance">
 
-        <ListPreference
-            app:defaultValue="ralsei"
-            app:entries="@array/theme_entries"
-            app:entryValues="@array/theme_values"
+        <!-- Opens ThemePickerActivity, which stores it. -->
+        <Preference
             app:iconSpaceReserved="false"
             app:key="theme"
-            app:title="@string/settings_theme"
-            app:useSimpleSummaryProvider="true" />
+            app:persistent="false"
+            app:title="@string/settings_theme" />
 
         <ListPreference
             app:defaultValue="dark"

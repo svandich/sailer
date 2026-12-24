@@ -92,6 +92,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    // ThemePickerActivity's pages.
+    implementation("androidx.viewpager2:viewpager2:1.0.0")
 
     // Reads the site's pages for the native views (page/PageParser).
     implementation("org.jsoup:jsoup:1.18.1")

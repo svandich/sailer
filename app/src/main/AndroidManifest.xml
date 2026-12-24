@@ -62,6 +62,12 @@
             android:theme="@style/Theme.Sailer" />
 
         <activity
+            android:name=".ui.ThemePickerActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity"
+            android:theme="@style/Theme.Sailer" />
+
+        <activity
             android:name=".ui.AboutActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity"

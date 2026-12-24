@@ -91,8 +91,8 @@ resource doesn't follow the chosen theme.
 
 ### Themes
 
-The app has four sets of colors, each light and dark. Ajustes has a selector
-for the theme and one for the mode (light, dark, as the system):
+The app has four sets of colors, each light and dark. In Ajustes, Tema opens a
+picker to swipe through them, with the mode (light, dark, as the system) below:
 
 - **Ralsei**, the default (in dark): the roles above.
 - **Classic**: u-cursos.cl's own colors, taken from its `focus` and

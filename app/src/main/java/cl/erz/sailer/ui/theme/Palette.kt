@@ -30,12 +30,43 @@ data class Palette(
     @ColorInt val ok: Int,
     @ColorInt val wrong: Int,
     @ColorInt val info: Int,
+    @ColorInt val toolbar: Int,
+    @ColorInt val onToolbar: Int,
+    @ColorInt val statusBar: Int,
 ) {
     /** Whether content sits on a dark background - decided by the colors, not by night mode. */
     val isDark: Boolean get() = ColorUtils.calculateLuminance(background) < 0.5
 
     /** [color] at [alpha] (0-1), for tints and highlights. */
     fun withAlpha(@ColorInt color: Int, alpha: Float): Int = ColorUtils.setAlphaComponent(color, (alpha * 255).toInt())
+
+    /** These colors on their way to [other]'s: 0 is this palette, 1 the other. */
+    fun blend(other: Palette, fraction: Float): Palette {
+        if (fraction <= 0f) return this
+        if (fraction >= 1f) return other
+        fun mix(from: Int, to: Int) = ColorUtils.blendARGB(from, to, fraction)
+        return Palette(
+            primary = mix(primary, other.primary),
+            accent = mix(accent, other.accent),
+            onAccent = mix(onAccent, other.onAccent),
+            accentText = mix(accentText, other.accentText),
+            background = mix(background, other.background),
+            surface = mix(surface, other.surface),
+            onSurface = mix(onSurface, other.onSurface),
+            onSurfaceMuted = mix(onSurfaceMuted, other.onSurfaceMuted),
+            divider = mix(divider, other.divider),
+            stripe = mix(stripe, other.stripe),
+            warnContainer = mix(warnContainer, other.warnContainer),
+            onWarnContainer = mix(onWarnContainer, other.onWarnContainer),
+            now = mix(now, other.now),
+            ok = mix(ok, other.ok),
+            wrong = mix(wrong, other.wrong),
+            info = mix(info, other.info),
+            toolbar = mix(toolbar, other.toolbar),
+            onToolbar = mix(onToolbar, other.onToolbar),
+            statusBar = mix(statusBar, other.statusBar),
+        )
+    }
 
     companion object {
         fun of(context: Context): Palette {
@@ -61,6 +92,9 @@ data class Palette(
                 ok = color(R.attr.sailerOk),
                 wrong = color(R.attr.sailerWrong),
                 info = color(R.attr.sailerInfo),
+                toolbar = color(R.attr.sailerToolbar),
+                onToolbar = color(R.attr.sailerOnToolbar),
+                statusBar = color(androidx.appcompat.R.attr.colorPrimaryDark),
             )
         }
     }

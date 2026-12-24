@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The ids of settings/AppTheme and ThemeMode. -->
-    <string-array name="theme_entries">
-        <item>@string/theme_ralsei</item>
-        <item>@string/theme_ucursos</item>
-        <item>@string/theme_classic</item>
-        <item>@string/theme_cobalt2</item>
-    </string-array>
-    <string-array name="theme_values" translatable="false">
-        <item>ralsei</item>
-        <item>ucursos</item>
-        <item>classic</item>
-        <item>cobalt2</item>
-    </string-array>
+    <!-- The ids of settings/ThemeMode. -->
     <string-array name="mode_entries">
         <item>@string/mode_light</item>
         <item>@string/mode_dark</item>

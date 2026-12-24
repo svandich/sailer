@@ -1,12 +1,13 @@
 package cl.erz.sailer.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.preference.ListPreference
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.ActivitySettingsBinding
 import cl.erz.sailer.settings.AppSettings
-import cl.erz.sailer.settings.AppTheme
 import cl.erz.sailer.settings.ThemeMode
 
 /**
@@ -41,10 +42,13 @@ class SettingsActivity : SailerActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
-            findPreference<ListPreference>(AppSettings.KEY_THEME)?.setOnPreferenceChangeListener { _, value ->
-                // Once the new value is stored.
-                if (AppTheme.of(value as String) != AppSettings.theme(requireContext())) view?.post { activity?.recreate() }
-                true
+            // Coming back with another one recreates this screen, see SailerActivity.
+            findPreference<Preference>(AppSettings.KEY_THEME)?.apply {
+                setSummary(AppSettings.theme(requireContext()).title)
+                setOnPreferenceClickListener {
+                    startActivity(Intent(requireContext(), ThemePickerActivity::class.java))
+                    true
+                }
             }
 
             findPreference<ListPreference>(AppSettings.KEY_MODE)?.setOnPreferenceChangeListener { _, value ->
