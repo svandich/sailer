@@ -19,6 +19,8 @@ data class SitePage(
     val next: String?,
     /** The form a forum's "Responder" fills in, with the message's id left empty. */
     val replyForm: SiteForm?,
+    /** Where the list of what's inside a compressed file is (see [Archive]). */
+    val contents: String? = null,
 )
 
 data class Tab(val label: String, val url: String, val isSelected: Boolean)
@@ -78,6 +80,8 @@ sealed interface Block {
         /** More about it, shown when tapped if it has no page of its own. */
         val detail: String = "",
         val download: String? = null,
+        /** What tapping it shows, if it can be seen without downloading it. */
+        val preview: Preview? = null,
         val star: Star? = null,
         val isUnread: Boolean = false,
         val links: List<Link> = emptyList(),
@@ -105,8 +109,16 @@ sealed interface Block {
     /** Who someone is: their photo and name, with what they tell about themselves. */
     data class Profile(val person: Person, val fields: List<Field>) : Block
 
-    /** A PDF the site shows within the page, without downloading it. */
-    data class Preview(val url: String, val name: String) : Block
+    /** A PDF or an image that can be seen without downloading it. */
+    data class Preview(val url: String, val name: String) : Block {
+        private val extension get() = name.substringAfterLast('.', "").lowercase()
+        val isPdf: Boolean get() = extension == "pdf"
+        val isImage: Boolean get() = extension in IMAGES
+
+        private companion object {
+            val IMAGES = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
+        }
+    }
 
     /** A poll option's share of the votes. */
     data class Bar(val label: String, val value: String, val percent: Float, val tone: Tone) : Block

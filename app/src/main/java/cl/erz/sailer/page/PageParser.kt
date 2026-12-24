@@ -38,10 +38,11 @@ object PageParser {
         fun read(): SitePage {
             val posters = POSTERS.findAll(body.html()).toList().lastOrNull()?.groupValues?.get(1)
             val pdf = body.selectFirst("object[type=application/pdf][data]")?.absUrl("data").orEmpty()
+            val contents = Archive.address(body.html(), url)
             clean()
             posters?.let(::readPosters)
             walk(body)
-            return SitePage(url, module, place, tabs, actions, preview(profile(tidy(blocks)), pdf), next, replyForm)
+            return SitePage(url, module, place, tabs, actions, preview(profile(tidy(blocks)), pdf), next, replyForm, contents)
         }
 
         // --- Cleaning ---
@@ -55,7 +56,7 @@ object PageParser {
                 if (long.isNotEmpty() && e.closest("table.detalle, table.form") != null) e.remove() else long.forEach { it.remove() }
             }
             for (e in body.select("em.ok:has(.tooltip)")) e.replaceWith(Element("div").addClass("pill").addClass("ok").text("✓ " + text(e)))
-            body.select("script, style, noscript, .viz, .oauth, .sidebar, .mce, object, .lista, .numeracion").remove()
+            body.select("script, style, noscript, .viz, .oauth, .sidebar, .mce, object, .lista, .numeracion, .espera").remove()
             // An embedded video becomes a link to it.
             for (e in body.select("iframe[src]")) {
                 val src = e.absUrl("src")

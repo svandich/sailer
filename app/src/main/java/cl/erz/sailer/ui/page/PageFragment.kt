@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.FragmentPageBinding
+import cl.erz.sailer.page.Archive
 import cl.erz.sailer.page.Block
 import cl.erz.sailer.page.FormState
 import cl.erz.sailer.page.Link
@@ -203,7 +204,10 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                     host.onNotNative(finalUrl)
                     return@launch
                 }
-                show(withNews(parsed), keepPosition = isSame)
+                val complete = withNews(parsed)
+                show(complete, keepPosition = isSame)
+                binding.swipe.isRefreshing = false
+                showContents(complete)
             } catch (e: SiteClient.ExternalRedirectException) {
                 SiteNavigator.openOutside(activity, e.url)
             } catch (e: SiteClient.NotLoggedInException) {
@@ -220,6 +224,24 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 binding.swipe.isRefreshing = false
             }
         }
+    }
+
+    /** Adds what's inside a compressed file to its page. */
+    private suspend fun showContents(page: SitePage) {
+        val address = page.contents ?: return
+        val files = try {
+            val loaded = client.page(address)
+            withContext(Dispatchers.Default) { Archive.parse(loaded.html, loaded.url) }
+        } catch (e: IOException) {
+            null
+        }
+        if (binding == null || this.page !== page) return
+        blocks = blocks + when {
+            files == null -> listOf(Block.Text(getString(R.string.archive_failed)))
+            files.isEmpty() -> return
+            else -> listOf(Block.Heading(resources.getQuantityString(R.plurals.archive_contents, files.size, files.size))) + files
+        }
+        submit()
     }
 
     /** An institution's front page with its news in full, if they come in time. */

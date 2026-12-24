@@ -114,6 +114,11 @@
     <string name="page_star_add">Add to Stars</string>
     <string name="page_star_remove">Remove from Stars</string>
     <string name="page_unread">Unread: %1$s</string>
+    <plurals name="archive_contents">
+        <item quantity="one">Contents (%1$d file)</item>
+        <item quantity="other">Contents (%1$d files)</item>
+    </plurals>
+    <string name="archive_failed">Couldn\'t load the file\'s contents</string>
     <string name="pdf_preview">Preview</string>
     <string name="pdf_page">Page %1$d of %2$d</string>
     <string name="pdf_unreadable">This PDF can\'t be shown: it may have a password or be damaged. Try downloading it.</string>

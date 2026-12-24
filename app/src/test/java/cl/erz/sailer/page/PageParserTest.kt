@@ -184,6 +184,13 @@ class PageParserTest {
         assertTrue(blocks("https://otro.cl/a.pdf").none { it is Block.Preview })
     }
 
+    @Test fun compressedFilesSayWhereTheirContentsAre() {
+        val zip = page("""<div class="objeto"><h1>a.zip</h1></div><span id="compress" class="espera">Cargando contenidos...</span>
+            <script> quickAjax( 'compress?id=1', function( t ) {} ); </script>""", "material_docente/detalle?id=1", "material_docente")
+        assertEquals("${course}material_docente/compress?id=1", zip.contents)
+        assertTrue(zip.blocks.none { it is Block.Text })
+    }
+
     @Test fun frontPageNewsAreCompleted() {
         val news = "https://www.u-cursos.cl/ingenieria/2/novedades_institucion/"
         val front = page("""<h2>Noticias</h2><ul><li><a href="${news}o/7">Uno</a></li><li><a href="${news}o/8">Dos</a></li></ul>""", "datos_institucion/", "datos_institucion")

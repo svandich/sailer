@@ -117,6 +117,12 @@
     <string name="page_star_add">Agregar a Estrellas</string>
     <string name="page_star_remove">Quitar de Estrellas</string>
     <string name="page_unread">Sin leer: %1$s</string>
+    <plurals name="archive_contents">
+        <item quantity="one">Contenido (%1$d archivo)</item>
+        <item quantity="many">Contenido (%1$d de archivos)</item>
+        <item quantity="other">Contenido (%1$d archivos)</item>
+    </plurals>
+    <string name="archive_failed">No se pudo cargar el contenido del archivo</string>
     <string name="pdf_preview">Vista previa</string>
     <string name="pdf_page">Página %1$d de %2$d</string>
     <string name="pdf_unreadable">No se puede mostrar este PDF: puede tener contraseña o estar dañado. Prueba descargándolo.</string>

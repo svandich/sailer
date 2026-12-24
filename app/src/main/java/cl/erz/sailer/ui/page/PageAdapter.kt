@@ -1,5 +1,6 @@
 package cl.erz.sailer.ui.page
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -230,7 +231,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Field -> bindField(view as LinearLayout, block)
             is Block.Profile -> bindProfile(view, block)
             is Block.Preview -> (view as ViewGroup).getChildAt(0).setOnClickListener {
-                it.context.startActivity(PdfActivity.intent(it.context, block.url, block.name))
+                openPreview(it.context, block)
             }
             is Block.Bar -> bindBar(view as LinearLayout, block)
             is Block.Photos -> bindPhotos(view as LinearLayout, block)
@@ -244,6 +245,10 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             }
         }
     }
+
+    private fun openPreview(context: Context, preview: Block.Preview) = context.startActivity(
+        if (preview.isImage) ImageActivity.intent(context, preview.url, preview.name) else PdfActivity.intent(context, preview.url, preview.name)
+    )
 
     // --- Rows ---
 
@@ -293,6 +298,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
 
         val action: (() -> Unit)? = when {
             item.url != null -> ({ open(item, item.url) })
+            item.preview != null -> ({ openPreview(view.context, item.preview) })
             item.download != null -> ({ listener.onDownload(item.download) })
             item.detail.isNotEmpty() -> ({
                 if (!expanded.add(item)) expanded.remove(item)

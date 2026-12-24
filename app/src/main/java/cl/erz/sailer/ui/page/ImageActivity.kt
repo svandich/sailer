@@ -36,7 +36,7 @@ class ImageActivity : SailerActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         val person = intent.getStringExtra(EXTRA_PERSON)
-        supportActionBar?.title = person.orEmpty()
+        supportActionBar?.title = person ?: intent.getStringExtra(EXTRA_NAME).orEmpty()
         if (person != null) maxWidth = PERSON_SIZE_DP * resources.displayMetrics.density
         binding.toolbar.setNavigationOnClickListener { finish() }
         if (SiteRoutes.isSite(url)) {
@@ -128,7 +128,10 @@ class ImageActivity : SailerActivity() {
         // People's photos are 200x300 at best, and many 80x80: across the whole screen they'd be a blur.
         private const val PERSON_SIZE_DP = 280
 
-        fun intent(context: Context, url: String): Intent = Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url)
+        private const val EXTRA_NAME = "extra_name"
+
+        fun intent(context: Context, url: String, name: String = ""): Intent =
+            Intent(context, ImageActivity::class.java).putExtra(EXTRA_URL, url).putExtra(EXTRA_NAME, name)
 
         /** [person]'s photo, or null without one. */
         fun intent(context: Context, person: Person): Intent? {
