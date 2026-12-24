@@ -15,6 +15,8 @@
     <color name="onWarnContainer">#D8C766</color>
     <color name="now">@color/beacon</color>
     <color name="errorText">#EF9A9A</color>
+    <color name="okText">#6FD3A2</color>
+    <color name="infoText">@color/foam</color>
     <color name="bannerBackground">#4A3B00</color>
     <color name="bannerText">#FFE082</color>
     <color name="logoJib">#FFFFFF</color>

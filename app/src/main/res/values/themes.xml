@@ -16,6 +16,9 @@
         <item name="sailerWarnContainer">@color/warnContainer</item>
         <item name="sailerOnWarnContainer">@color/onWarnContainer</item>
         <item name="sailerNow">@color/now</item>
+        <item name="sailerOk">@color/okText</item>
+        <item name="sailerWrong">@color/errorText</item>
+        <item name="sailerInfo">@color/infoText</item>
     </style>
 
     <!-- Full-screen camera: drawn behind transparent system bars, always dark. -->

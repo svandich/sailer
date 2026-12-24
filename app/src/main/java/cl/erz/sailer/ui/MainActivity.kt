@@ -51,6 +51,10 @@ import cl.erz.sailer.auth.SecureCredentialStore
 import cl.erz.sailer.auth.UCursosAuthenticator
 import cl.erz.sailer.calendar.CalendarRepository
 import cl.erz.sailer.databinding.ActivityMainBinding
+import cl.erz.sailer.page.SitePage
+import cl.erz.sailer.page.SiteRoutes
+import cl.erz.sailer.ui.page.PageFragment
+import cl.erz.sailer.ui.page.SiteNavigator
 import cl.erz.sailer.settings.AppSettings
 import cl.erz.sailer.site.SiteIcons
 import cl.erz.sailer.site.SiteMenu
@@ -79,7 +83,7 @@ import kotlin.math.pow
  * session - and with them, anything picked through the site itself - and its
  * links by [AboutActivity].
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), PageFragment.Host {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var credentialStore: SecureCredentialStore
@@ -101,6 +105,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionSelector: SectionSelector
     private var place: SitePlace? = null
 
+    // The native page over the WebView, and the ones Back returns to.
+    private val pageFragment get() = supportFragmentManager.findFragmentById(R.id.pageContainer) as PageFragment
+    private val pageHistory = ArrayDeque<String>()
+    private val isShowingPage get() = binding.pageContainer.visibility == View.VISIBLE
+    // "Ver en el sitio": the WebView shows pages even if they have a native
+    // version, until something else is picked.
+    private var preferWeb = false
+    // Where to go once logged in again.
+    private var pendingUrl: String? = null
+    private var isSyncingPreferences = false
+
     // Set once the user confirms "Salir": the next page load (the site's own
     // logout) ends in LoginActivity instead of triggering an automatic relogin.
     private var isLoggingOut = false
@@ -117,6 +132,9 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        if (supportFragmentManager.findFragmentById(R.id.pageContainer) == null) {
+            supportFragmentManager.beginTransaction().add(R.id.pageContainer, PageFragment()).commitNow()
+        }
         configureDrawer()
         configureWebView()
         binding.retryButton.setOnClickListener {
@@ -129,6 +147,15 @@ class MainActivity : AppCompatActivity() {
             when {
                 binding.drawerLayout.isDrawerOpen(GravityCompat.START) ->
                     binding.drawerLayout.closeDrawer(GravityCompat.START)
+                isShowingPage -> {
+                    pageHistory.removeLastOrNull()
+                    pageHistory.removeLastOrNull()?.let(::showPage) ?: finish()
+                }
+                // Back from "Ver en el sitio" to the native page it was opened from.
+                preferWeb && !canWebViewGoBack() -> {
+                    preferWeb = false
+                    pageHistory.removeLastOrNull()?.let(::showPage) ?: finish()
+                }
                 binding.webView.canGoBack() -> binding.webView.goBack()
                 else -> finish()
             }
@@ -141,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // Coming back from SettingsActivity (or the system's per-app language
         // screen): give changed preferences a fresh chance to reach the site.
-        if (::binding.isInitialized && binding.webView.visibility == View.VISIBLE) {
+        if (::binding.isInitialized && binding.loadingIndicator.visibility != View.VISIBLE && binding.offlineContainer.visibility != View.VISIBLE && binding.webView.url != null) {
             sitePreferenceRequests.clear()
             syncSitePreferences()
         }
@@ -153,8 +180,58 @@ class MainActivity : AppCompatActivity() {
         // CalendarActivity's pages without a native version).
         val url = intent.getStringExtra(EXTRA_URL) ?: return
         if (!::binding.isInitialized) return
-        if (intent.getBooleanExtra(EXTRA_IN_WEBVIEW, false) && isUCursosUrl(url)) binding.webView.loadUrl(url)
-        else openSiteUrl(url)
+        when {
+            intent.getBooleanExtra(EXTRA_RELOGIN, false) -> onSessionExpired(url)
+            intent.getBooleanExtra(EXTRA_IN_WEBVIEW, false) && isUCursosUrl(url) -> openInWebView(url)
+            else -> openSiteUrl(url)
+        }
+    }
+
+    /** Shows [url] natively, under this activity's drawer. */
+    private fun showPage(url: String) {
+        preferWeb = false
+        if (pageHistory.lastOrNull() != url) pageHistory.addLast(url)
+        stopLoadingAnimation()
+        binding.loadingIndicator.visibility = View.GONE
+        binding.offlineContainer.visibility = View.GONE
+        binding.pageContainer.visibility = View.VISIBLE
+        if (pageFragment.isHidden) supportFragmentManager.beginTransaction().show(pageFragment).commitNowAllowingStateLoss()
+        pageFragment.load(url)
+    }
+
+    private var webHistoryStart = 0
+
+    private fun openInWebView(url: String) {
+        preferWeb = true
+        webHistoryStart = binding.webView.copyBackForwardList().currentIndex + 1
+        showLoading()
+        binding.webView.loadUrl(url)
+    }
+
+    private fun canWebViewGoBack() = binding.webView.copyBackForwardList().currentIndex > webHistoryStart
+
+    override fun onPageShown(page: SitePage) {
+        if (!isShowingPage) return
+        val shown = page.place.copy(sections = SitePlace.withHistory(page.place.sections, getString(R.string.section_history)))
+        place = shown
+        supportActionBar?.title = shown.title
+        sectionSelector.show(shown)
+        // The drawer's row for this course.
+        drawerUrls.entries.firstOrNull { page.url.startsWith(it.value) }?.let { binding.navigationView.setCheckedItem(it.key) }
+    }
+
+    override fun onSessionExpired(url: String) {
+        pendingUrl = url
+        recoveryAttempts = 0
+        handleRecoverableFailure(networkRelated = false)
+    }
+
+    override fun onNotNative(url: String) {
+        pageHistory.removeLastOrNull()
+        if (CalendarActivity.isCalendarUrl(url)) {
+            startActivity(CalendarActivity.intent(this, url))
+            pageHistory.removeLastOrNull()?.let(::showPage)
+        } else openInWebView(url)
     }
 
     private fun configureDrawer() {
@@ -190,6 +267,7 @@ class MainActivity : AppCompatActivity() {
             onSiteMenu(json)
             return
         }
+        if (isShowingPage) return
         place = newPlace
         sectionSelector.show(newPlace)
         invalidateOptionsMenu()
@@ -197,6 +275,7 @@ class MainActivity : AppCompatActivity() {
 
     // The course's own actions (add to favorites, set as home).
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (isShowingPage) return true // PageFragment adds them, with its own.
         place?.actions?.forEachIndexed { i, action ->
             menu.add(Menu.NONE, i, i, action.label).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         }
@@ -204,12 +283,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val action = place?.actions?.getOrNull(item.itemId) ?: return super.onOptionsItemSelected(item)
+        val action = place?.actions?.getOrNull(item.itemId)?.takeUnless { isShowingPage } ?: return super.onOptionsItemSelected(item)
         binding.webView.loadUrl(action.url)
         return true
     }
 
     private val drawerActions = mutableMapOf<Int, () -> Unit>()
+    private val drawerUrls = mutableMapOf<Int, String>()
 
     /** A menu extracted from the current page (see [SiteMenu.EXTRACT_JS]). */
     private fun onSiteMenu(json: String) {
@@ -230,6 +310,7 @@ class MainActivity : AppCompatActivity() {
         val menu = binding.navigationView.menu
         menu.clear()
         drawerActions.clear()
+        drawerUrls.clear()
         drawerIconsJob?.cancel()
         val pendingIcons = mutableListOf<Pair<MenuItem, SiteMenu.Row>>()
         var nextId = 1
@@ -255,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         add(menu, GROUP_TOP, getString(R.string.nav_home), R.drawable.ic_home) { loadHome() }
         action(SiteMenu.KIND_SEARCH)?.let { row -> addRow(menu, GROUP_TOP, row, R.drawable.ic_search) { showSearch(row) } }
         action(SiteMenu.KIND_SHARE)?.let { row -> addRow(menu, GROUP_TOP, row) { shareCurrentPage() } }
-        action(SiteMenu.KIND_RELOAD)?.let { row -> addRow(menu, GROUP_TOP, row) { binding.webView.reload() } }
+        action(SiteMenu.KIND_RELOAD)?.let { row -> addRow(menu, GROUP_TOP, row) { if (isShowingPage) pageFragment.reload() else binding.webView.reload() } }
 
         var selected: MenuItem? = null
         for (section in site?.sections.orEmpty()) {
@@ -263,6 +344,7 @@ class MainActivity : AppCompatActivity() {
             for (row in section.rows) {
                 val item = addRow(subMenu, Menu.NONE, row) { row.href?.let(::openSiteUrl) }
                 item.isCheckable = true
+                row.href?.let { drawerUrls[item.itemId] = it.substringBefore('?') }
                 if (row.isSelected) selected = item
             }
         }
@@ -334,7 +416,10 @@ class MainActivity : AppCompatActivity() {
     private fun openSiteUrl(url: String) {
         if (AttendanceScannerActivity.isScannerUrl(url)) startActivity(AttendanceScannerActivity.intent(this, url))
         else if (CalendarActivity.isCalendarUrl(url)) startActivity(CalendarActivity.intent(this, url))
-        else if (isUCursosUrl(url)) binding.webView.loadUrl(url)
+        else if (SiteRoutes.isNative(url)) showPage(url)
+        else if (url.trimEnd('/') == HOME_URL.trimEnd('/')) loadHome()
+        else if (SiteRoutes.isSite(url) && !SiteRoutes.isDownload(url)) openInWebView(url)
+        else SiteNavigator.open(this, url)
     }
 
     // The site's search box (#widget_buscador), as a dialog.
@@ -377,11 +462,11 @@ class MainActivity : AppCompatActivity() {
 
     // The site's "Compartir" link is the current page's permalink.
     private fun shareCurrentPage() {
-        val url = binding.webView.url ?: return
+        val url = (if (isShowingPage) pageFragment.page?.url else binding.webView.url) ?: return
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, url)
-            .putExtra(Intent.EXTRA_SUBJECT, binding.webView.title)
+            .putExtra(Intent.EXTRA_SUBJECT, place?.title ?: binding.webView.title)
         startActivity(Intent.createChooser(send, getString(R.string.share_chooser_title)))
     }
 
@@ -499,6 +584,10 @@ class MainActivity : AppCompatActivity() {
             when {
                 AttendanceScannerActivity.isScannerUrl(url) -> startActivity(AttendanceScannerActivity.intent(this@MainActivity, url))
                 CalendarActivity.isCalendarUrl(url) -> startActivity(CalendarActivity.intent(this@MainActivity, url))
+                // Only what's tapped: the app's own loads (home, signing in, a
+                // language change) have to finish here, see onPageFinished.
+                !preferWeb && request.hasGesture() && SiteRoutes.isNative(url) -> showPage(url)
+                SiteRoutes.isDownload(url) || !SiteRoutes.isSite(url) -> SiteNavigator.open(this@MainActivity, url)
                 else -> return false
             }
             return true
@@ -535,7 +624,17 @@ class MainActivity : AppCompatActivity() {
                     handleRecoverableFailure(networkRelated = false)
                 } else {
                     recoveryAttempts = 0
-                    showContent()
+                    // The WebView is how the app logs in and learns the site's
+                    // menu; what it landed on is shown natively if possible.
+                    val target = pendingUrl ?: url
+                    pendingUrl = null
+                    if (isShowingPage && target == url) {
+                        if (isSyncingPreferences) pageFragment.reload() // In the new language.
+                    }
+                    else if (!preferWeb && SiteRoutes.isNative(target)) showPage(target)
+                    else if (target != url) openSiteUrl(target)
+                    else showContent()
+                    isSyncingPreferences = false
                     syncSitePreferences()
                     view.evaluateJavascript(SiteMenu.EXTRACT_JS, null)
                     view.evaluateJavascript(SitePlace.EXTRACT_JS, null)
@@ -556,6 +655,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadHome() {
+        preferWeb = false
+        pageHistory.clear()
         showLoading()
         // The theme is just a cookie, so it can be set up front, avoiding a
         // reload through syncSitePreferences() (the language can't: it lives in
@@ -609,7 +710,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }.build().toString()
 
-            showLoading()
+            // Behind the native page, if there is one.
+            if (isShowingPage) isSyncingPreferences = true else showLoading()
             // Navigate from inside the page rather than with loadUrl(): the
             // language switch is only honored with a Referer, which this sends.
             webView.evaluateJavascript("location.href = ${JSONObject.quote(target)};", null)
@@ -674,6 +776,9 @@ class MainActivity : AppCompatActivity() {
     // a logged-in view, so the logged-out frontpage and the relogin flow never
     // flash on screen.
     private fun showLoading() {
+        binding.pageContainer.visibility = View.GONE
+        if (!pageFragment.isHidden) supportFragmentManager.beginTransaction().hide(pageFragment).commitNowAllowingStateLoss()
+        invalidateOptionsMenu()
         binding.webView.visibility = View.INVISIBLE
         binding.loadingIndicator.visibility = View.VISIBLE
         binding.offlineContainer.visibility = View.GONE
@@ -788,6 +893,13 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_URL = "extra_url"
         // With EXTRA_URL: show it in the WebView even if it has a native screen.
         const val EXTRA_IN_WEBVIEW = "extra_in_webview"
+        // With EXTRA_URL: the session ended, log in before showing it.
+        private const val EXTRA_RELOGIN = "extra_relogin"
+
+        fun reloginIntent(context: android.content.Context, url: String): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_URL, url)
+            .putExtra(EXTRA_RELOGIN, true)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         private val SITE_ORIGINS = setOf("https://www.u-cursos.cl", "https://u-cursos.cl")
 

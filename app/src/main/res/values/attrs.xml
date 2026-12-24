@@ -17,4 +17,8 @@
     <attr name="sailerOnWarnContainer" format="color" />
     <!-- The site's red "now" line. -->
     <attr name="sailerNow" format="color" />
+    <!-- Good, bad and neutral states, as text: a grade, an attendance. -->
+    <attr name="sailerOk" format="color" />
+    <attr name="sailerWrong" format="color" />
+    <attr name="sailerInfo" format="color" />
 </resources>

@@ -1,0 +1,484 @@
+package cl.erz.sailer.ui.page
+
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.GridLayout
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import androidx.recyclerview.widget.RecyclerView
+import cl.erz.sailer.R
+import cl.erz.sailer.page.Block
+import cl.erz.sailer.page.Link
+import cl.erz.sailer.page.Person
+import cl.erz.sailer.page.Pill
+import cl.erz.sailer.page.Star
+import cl.erz.sailer.page.Switch
+import cl.erz.sailer.page.Tone
+import cl.erz.sailer.site.SiteIcons
+import cl.erz.sailer.ui.theme.Palette
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.switchmaterial.SwitchMaterial
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Draws a page's [Block]s as a list. */
+class PageAdapter(private val scope: CoroutineScope, private val palette: Palette, private val listener: Listener) :
+    RecyclerView.Adapter<PageAdapter.Holder>() {
+
+    interface Listener {
+        fun onUrl(url: String)
+        fun onLink(link: Link)
+        fun onDownload(url: String)
+        fun onImage(url: String)
+        /** Runs the action and hands back the star as the site left it, or null if it failed. */
+        fun onStar(star: Star, result: (Star?) -> Unit)
+        fun onSwitch(switch: Switch, result: (Boolean) -> Unit)
+        fun onReply(post: Block.Post)
+        /** Shows [url] here instead of this page: a filter, a search. */
+        fun onReload(url: String)
+    }
+
+    class Holder(view: View) : RecyclerView.ViewHolder(view)
+
+    private var blocks: List<Block> = emptyList()
+    private var isLoadingMore = false
+    private var clampPosts = true
+    private val expanded = mutableSetOf<Block>()
+    // The state of stars and switches changed here since the page was loaded.
+    private val stars = mutableMapOf<String, Star>()
+    private val switches = mutableMapOf<String, Boolean>()
+
+    private val richText = RichText(scope, palette.accentText, listener::onUrl, listener::onImage)
+
+    fun submit(blocks: List<Block>, isLoadingMore: Boolean, clampPosts: Boolean) {
+        this.blocks = blocks
+        this.isLoadingMore = isLoadingMore
+        this.clampPosts = clampPosts
+        @Suppress("NotifyDataSetChanged") // A different page, or a different filter.
+        notifyDataSetChanged()
+    }
+
+    fun append(more: List<Block>, isLoadingMore: Boolean) {
+        val at = blocks.size
+        val hadSpinner = this.isLoadingMore
+        blocks = blocks + more
+        this.isLoadingMore = isLoadingMore
+        if (hadSpinner) notifyItemRemoved(at)
+        notifyItemRangeInserted(at, more.size + if (isLoadingMore) 1 else 0)
+    }
+
+    fun forgetChanges() {
+        stars.clear()
+        switches.clear()
+        expanded.clear()
+    }
+
+    override fun getItemCount() = blocks.size + if (isLoadingMore) 1 else 0
+
+    override fun getItemViewType(position: Int): Int = when (blocks.getOrNull(position)) {
+        null -> TYPE_LOADING
+        is Block.Item -> TYPE_ITEM
+        is Block.Post -> TYPE_POST
+        is Block.Heading -> TYPE_HEADING
+        is Block.Text -> TYPE_TEXT
+        is Block.Empty -> TYPE_EMPTY
+        is Block.Field -> TYPE_FIELD
+        is Block.Bar -> TYPE_BAR
+        is Block.Photos -> TYPE_PHOTOS
+        is Block.Switches -> TYPE_SWITCHES
+        is Block.Filter -> TYPE_FILTER
+        is Block.Search -> TYPE_SEARCH
+        is Block.Form -> TYPE_FORM
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val context = parent.context
+        val inflater = LayoutInflater.from(context)
+        val view = when (viewType) {
+            TYPE_ITEM -> inflater.inflate(R.layout.item_page_row, parent, false)
+            TYPE_POST -> inflater.inflate(R.layout.item_page_post, parent, false)
+            TYPE_LOADING -> FrameLayout(context).apply {
+                addView(ProgressBar(context), FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
+                setPadding(0, dp(16), 0, dp(16))
+            }
+            TYPE_HEADING -> TextView(context).apply {
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.accentText)
+                setPadding(dp(16), dp(20), dp(16), dp(6))
+            }
+            TYPE_TEXT -> FrameLayout(context).apply {
+                addView(TextView(context).apply { textSize = 15f; setLineSpacing(0f, 1.15f) })
+            }
+            TYPE_EMPTY -> TextView(context).apply {
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(palette.onSurfaceMuted)
+                setPadding(dp(32), dp(64), dp(32), dp(64))
+            }
+            TYPE_FILTER -> FrameLayout(context).apply { setPadding(dp(16), dp(8), dp(16), dp(4)) }
+            TYPE_SEARCH -> EditText(context).apply {
+                isSingleLine = true
+                imeOptions = EditorInfo.IME_ACTION_SEARCH
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(palette.onSurfaceMuted))
+                compoundDrawablePadding = dp(12)
+                background = rounded(palette.withAlpha(palette.onSurface, 0.07f), 24f)
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+            }
+            else -> LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+            }
+        }
+        view.layoutParams = (view.layoutParams as? ViewGroup.MarginLayoutParams ?: RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)).apply {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.WRAP_CONTENT
+            if (viewType == TYPE_SEARCH) setMargins(view.dp(16), view.dp(12), view.dp(16), view.dp(4))
+        }
+        return Holder(view)
+    }
+
+    private fun View.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val view = holder.itemView
+        when (val block = blocks.getOrNull(position)) {
+            null -> Unit
+            is Block.Item -> bindItem(view, block, holder)
+            is Block.Post -> bindPost(view, block)
+            is Block.Heading -> (view as TextView).text = block.text
+            is Block.Text -> bindText(view as FrameLayout, block)
+            is Block.Empty -> (view as TextView).text = block.text
+            is Block.Field -> bindField(view as LinearLayout, block)
+            is Block.Bar -> bindBar(view as LinearLayout, block)
+            is Block.Photos -> bindPhotos(view as LinearLayout, block)
+            is Block.Switches -> bindSwitches(view as LinearLayout, block)
+            is Block.Filter -> bindFilter(view as FrameLayout, block)
+            is Block.Search -> bindSearch(view as EditText, block)
+            is Block.Form -> Unit
+        }
+    }
+
+    // --- Rows ---
+
+    private fun bindItem(view: View, item: Block.Item, holder: Holder) {
+        view.findViewById<TextView>(R.id.title).apply {
+            text = item.title
+            typeface = if (item.isUnread) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+        val isPerson = item.person != null && item.person.name == item.title
+        view.findViewById<TextView>(R.id.byline).show(listOfNotNull(item.person?.name?.takeUnless { isPerson }, item.date.ifEmpty { null }).joinToString(" · "))
+        // Course lists name the teacher twice.
+        view.findViewById<TextView>(R.id.subtitle).show(item.subtitle.lines().filter { it != item.person?.name }.joinToString("\n"))
+
+        val icon = view.findViewById<ImageView>(R.id.icon)
+        // Whose it is tells more than what kind of thing it is, except where kinds are mixed.
+        val avatar = item.person?.avatar
+        when {
+            item.icon != null -> bindImage(icon, item.icon, isRound = false)
+            avatar != null -> bindImage(icon, avatar, isRound = true)
+            else -> icon.visibility = View.GONE
+        }
+
+        bindPills(view.findViewById(R.id.pills), item.pills, item.cells.map { cell ->
+            Pill(listOf(cell.label, cell.text).filter { it.isNotEmpty() }.joinToString(": "), cell.tone)
+        })
+        bindLinks(view.findViewById(R.id.links), item.links)
+        view.findViewById<TextView>(R.id.value).apply {
+            show(item.value?.text.orEmpty())
+            setTextColor(toneColor(item.value?.tone ?: Tone.NONE, palette.onSurface))
+            contentDescription = item.value?.let { "${it.label} ${it.text}" }
+        }
+        view.findViewById<TextView>(R.id.detail).apply {
+            val isOpen = item in expanded && item.detail.isNotEmpty()
+            visibility = if (isOpen) View.VISIBLE else View.GONE
+            if (isOpen) richText.set(this, item.detail)
+        }
+        bindStar(view.findViewById(R.id.star), item.star)
+        view.findViewById<View>(R.id.download).apply {
+            visibility = if (item.download != null) View.VISIBLE else View.GONE
+            setOnClickListener { item.download?.let(listener::onDownload) }
+        }
+
+        val action: (() -> Unit)? = when {
+            item.url != null -> ({ listener.onUrl(item.url) })
+            item.download != null -> ({ listener.onDownload(item.download) })
+            item.detail.isNotEmpty() -> ({
+                if (!expanded.add(item)) expanded.remove(item)
+                holder.bindingAdapterPosition.takeIf { it >= 0 }?.let(::notifyItemChanged)
+            })
+            else -> null
+        }
+        view.setOnClickListener { action?.invoke() }
+        view.isClickable = action != null
+    }
+
+    private fun bindPost(view: View, post: Block.Post) {
+        val isPreview = post.url != null
+        // Replies step in under what they answer, up to where they'd get too narrow.
+        view.setPaddingRelative(view.dp(16 + 16 * minOf(post.depth, 4)), view.paddingTop, view.dp(16), view.paddingBottom)
+        view.findViewById<TextView>(R.id.title).apply {
+            show(post.title)
+            alpha = 1f
+        }
+        val person = post.person
+        view.findViewById<View>(R.id.author).visibility = if (person == null && post.date.isEmpty() && post.star == null) View.GONE else View.VISIBLE
+        view.findViewById<TextView>(R.id.name).show(person?.name.orEmpty())
+        view.findViewById<TextView>(R.id.date).show(post.date)
+        bindImage(view.findViewById(R.id.icon), person?.avatar, isRound = true)
+        view.findViewById<View>(R.id.icon).openPerson(person)
+        view.findViewById<View>(R.id.name).openPerson(person)
+        view.findViewById<TextView>(R.id.content).apply {
+            maxLines = if (isPreview && clampPosts) PREVIEW_LINES else Int.MAX_VALUE
+            ellipsize = if (isPreview && clampPosts) android.text.TextUtils.TruncateAt.END else null
+            visibility = if (post.html.isEmpty()) View.GONE else View.VISIBLE
+            richText.set(this, post.html, interactive = !(isPreview && clampPosts))
+        }
+        bindPills(view.findViewById(R.id.pills), post.pills, emptyList())
+        bindLinks(view.findViewById(R.id.links), post.links, onReply = { listener.onReply(post) }.takeIf { post.canReply })
+        bindStar(view.findViewById(R.id.star), post.star)
+        view.setOnClickListener { post.url?.let(listener::onUrl) }
+        view.isClickable = isPreview
+        view.setBackgroundColor(if (post.isUnread) palette.withAlpha(palette.accent, 0.08f) else android.graphics.Color.TRANSPARENT)
+    }
+
+    private fun View.openPerson(person: Person?) {
+        setOnClickListener { person?.url?.let(listener::onUrl) }
+        isClickable = person?.url != null
+    }
+
+    private fun bindImage(view: ImageView, url: String?, isRound: Boolean) {
+        view.tag = url
+        view.setImageDrawable(null)
+        view.visibility = if (url == null) View.GONE else View.VISIBLE
+        if (url == null) return
+        scope.launch {
+            val bitmap = SiteIcons.load(view.context, url, view.dp(40)) ?: return@launch
+            if (view.tag != url) return@launch
+            view.setImageDrawable(RoundedBitmapDrawableFactory.create(view.resources, bitmap).apply {
+                if (isRound) isCircular = true else cornerRadius = view.dp(4).toFloat()
+            })
+        }
+    }
+
+    private fun bindStar(view: ImageButton, original: Star?) {
+        view.visibility = if (original == null) View.GONE else View.VISIBLE
+        if (original == null) return
+        val star = stars[original.url] ?: original
+        fun draw(isOn: Boolean) {
+            view.setImageResource(if (isOn) R.drawable.ic_star else R.drawable.ic_star_border)
+            view.imageTintList = ColorStateList.valueOf(if (isOn) palette.accent else palette.onSurfaceMuted)
+            view.contentDescription = view.context.getString(if (isOn) R.string.page_star_remove else R.string.page_star_add)
+        }
+        draw(star.isOn)
+        view.isEnabled = true
+        view.setOnClickListener {
+            view.isEnabled = false
+            draw(!star.isOn)
+            listener.onStar(star) { result ->
+                if (result != null) stars[original.url] = result
+                bindStar(view, original)
+            }
+        }
+    }
+
+    private fun bindPills(group: ChipGroup, pills: List<Pill>, cells: List<Pill>) {
+        group.removeAllViews()
+        group.visibility = if (pills.isEmpty() && cells.isEmpty()) View.GONE else View.VISIBLE
+        for (pill in pills + cells) {
+            group.addView(TextView(group.context).apply {
+                text = pill.text
+                textSize = 12f
+                val color = toneColor(pill.tone, palette.onSurfaceMuted)
+                setTextColor(color)
+                background = rounded(palette.withAlpha(if (pill.tone == Tone.NONE) palette.onSurface else color, 0.10f), 10f)
+                setPadding(dp(8), dp(2), dp(8), dp(3))
+            })
+        }
+    }
+
+    private fun bindLinks(group: ChipGroup, links: List<Link>, onReply: (() -> Unit)? = null) {
+        group.removeAllViews()
+        group.visibility = if (links.isEmpty() && onReply == null) View.GONE else View.VISIBLE
+        fun add(label: String, action: () -> Unit) = group.addView(Chip(group.context).apply {
+            text = label
+            textSize = 13f
+            chipBackgroundColor = ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            chipStrokeWidth = resources.displayMetrics.density
+            chipStrokeColor = ColorStateList.valueOf(palette.divider)
+            setTextColor(palette.accentText)
+            setOnClickListener { action() }
+        })
+        if (onReply != null) add(group.context.getString(R.string.page_reply), onReply)
+        links.forEach { link -> add(link.label) { listener.onLink(link) } }
+    }
+
+    // --- Everything else ---
+
+    private fun bindText(view: FrameLayout, block: Block.Text) {
+        val text = view.getChildAt(0) as TextView
+        val hasTone = block.tone != Tone.NONE
+        val color = toneColor(block.tone, palette.onSurface)
+        text.setTextColor(if (block.tone == Tone.WARN) palette.onWarnContainer else palette.onSurface)
+        text.background = if (hasTone) rounded(if (block.tone == Tone.WARN) palette.warnContainer else palette.withAlpha(color, 0.12f), 12f) else null
+        val inner = if (hasTone) view.dp(12) else 0
+        text.setPadding(inner, inner, inner, inner)
+        view.setPadding(view.dp(16), view.dp(8), view.dp(16), view.dp(8))
+        richText.set(text, block.html)
+    }
+
+    private fun bindField(view: LinearLayout, block: Block.Field) {
+        view.removeAllViews()
+        view.addView(TextView(view.context).apply {
+            text = block.label
+            textSize = 13f
+            setTextColor(palette.onSurfaceMuted)
+        })
+        view.addView(TextView(view.context).apply {
+            textSize = 16f
+            setTextColor(palette.onSurface)
+            // The site's headings inside a cell are just its main text.
+            richText.set(this, block.html.replace(Regex("<(/?)h1"), "<$1p").replace(Regex("<(/?)h2"), "<$1p"))
+        })
+    }
+
+    private fun bindBar(view: LinearLayout, block: Block.Bar) {
+        view.removeAllViews()
+        view.addView(LinearLayout(view.context).apply {
+            addView(TextView(context).apply { text = block.label; textSize = 15f; setTextColor(palette.onSurface) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply { text = block.value; textSize = 14f; setTextColor(palette.onSurfaceMuted) })
+        })
+        view.addView(LinearLayout(view.context).apply {
+            background = rounded(palette.withAlpha(palette.onSurface, 0.10f), 4f)
+            clipToOutline = true
+            weightSum = 100f
+            addView(View(context).apply { background = rounded(if (block.tone == Tone.OK) palette.ok else palette.accent, 4f) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, block.percent.coerceIn(0f, 100f)))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, view.dp(8)).apply { topMargin = view.dp(6) })
+    }
+
+    private fun bindPhotos(view: LinearLayout, block: Block.Photos) {
+        view.removeAllViews()
+        val columns = 3
+        val gap = view.dp(4)
+        val size = (view.resources.displayMetrics.widthPixels - view.paddingLeft - view.paddingRight - gap * 2 * columns) / columns
+        view.addView(GridLayout(view.context).apply {
+            columnCount = columns
+            for (photo in block.photos) addView(ImageView(context).apply {
+                contentDescription = photo.caption.ifEmpty { context.getString(R.string.page_photo) }
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(palette.withAlpha(palette.onSurface, 0.07f))
+                setOnClickListener { listener.onImage(photo.full) }
+                scope.launch { SiteIcons.load(context, photo.thumbnail, size)?.let(::setImageBitmap) }
+            }, GridLayout.LayoutParams().apply { width = size; height = size; setMargins(gap, gap, gap, gap) })
+        })
+    }
+
+    private fun bindSwitches(view: LinearLayout, block: Block.Switches) {
+        view.removeAllViews()
+        view.addView(TextView(view.context).apply { text = block.label; textSize = 16f; setTextColor(palette.onSurface) })
+        for (switch in block.switches) view.addView(SwitchMaterial(view.context).apply {
+            text = switch.label
+            setTextColor(palette.onSurfaceMuted)
+            isChecked = switches[switch.url] ?: switch.isOn
+            setOnClickListener {
+                isEnabled = false
+                listener.onSwitch(switch) { saved ->
+                    isEnabled = true
+                    if (saved) switches[switch.url] = isChecked else isChecked = !isChecked
+                }
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun bindFilter(view: FrameLayout, block: Block.Filter) {
+        view.removeAllViews()
+        val current = block.options.firstOrNull { it.isSelected } ?: block.options.firstOrNull() ?: return
+        fun label(text: String) = text.ifEmpty { view.context.getString(R.string.page_filter_all) }
+        view.addView(Chip(view.context).apply {
+            text = label(current.label)
+            chipIcon = null
+            isCloseIconVisible = true
+            closeIcon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_expand_more)
+            closeIconTint = ColorStateList.valueOf(palette.onSurfaceMuted)
+            val pick = View.OnClickListener {
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+                    .setSingleChoiceItems(block.options.map { label(it.label) }.toTypedArray(), block.options.indexOf(current)) { dialog, which ->
+                        dialog.dismiss()
+                        listener.onReload(block.options[which].url)
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            setOnClickListener(pick)
+            setOnCloseIconClickListener(pick)
+        })
+    }
+
+    private fun bindSearch(view: EditText, block: Block.Search) {
+        view.hint = block.hint.ifEmpty { view.context.getString(R.string.page_search) }
+        view.setText(block.value)
+        view.setOnEditorActionListener { _, action, event ->
+            val isEnter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.action == android.view.KeyEvent.ACTION_DOWN
+            if (action != EditorInfo.IME_ACTION_SEARCH && !isEnter) return@setOnEditorActionListener false
+            val separator = if ('?' in block.url) "&" else "?"
+            view.clearFocus()
+            androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            listener.onReload("${block.url}$separator${block.parameter}=${cl.erz.sailer.page.SiteEncoding.encode(view.text.toString().trim())}")
+            true
+        }
+    }
+
+    // --- Bits ---
+
+    private fun toneColor(tone: Tone, none: Int): Int = when (tone) {
+        Tone.NONE -> none
+        Tone.OK -> palette.ok
+        Tone.WRONG -> palette.wrong
+        Tone.WARN -> palette.onWarnContainer
+        Tone.INFO -> palette.info
+    }
+
+    private fun TextView.show(value: String) {
+        text = value
+        visibility = if (value.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private val density = android.content.res.Resources.getSystem().displayMetrics.density
+
+    private fun rounded(color: Int, radiusDp: Float) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = radiusDp * density
+    }
+
+    private companion object {
+        const val PREVIEW_LINES = 6
+        const val TYPE_LOADING = 0
+        const val TYPE_ITEM = 1
+        const val TYPE_POST = 2
+        const val TYPE_HEADING = 3
+        const val TYPE_TEXT = 4
+        const val TYPE_EMPTY = 5
+        const val TYPE_FIELD = 6
+        const val TYPE_BAR = 7
+        const val TYPE_PHOTOS = 8
+        const val TYPE_SWITCHES = 9
+        const val TYPE_FILTER = 10
+        const val TYPE_SEARCH = 11
+        const val TYPE_FORM = 12
+    }
+}

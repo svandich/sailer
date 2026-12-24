@@ -99,4 +99,24 @@
     <string name="section_selector">Cambiar de sección</string>
     <string name="section_selected">Sección actual</string>
     <string name="section_history">Historial</string>
+
+    <string name="page_download">Descargar</string>
+    <string name="page_downloading">Descargando…</string>
+    <string name="page_downloaded">%1$s descargado</string>
+    <string name="page_details">Detalle</string>
+    <string name="page_open">Abrir</string>
+    <string name="page_download_failed">No se pudo descargar el archivo</string>
+    <string name="page_no_app">No tienes una aplicación para abrir esto</string>
+    <string name="page_error_network">No se pudo cargar la página. Revisa tu conexión.</string>
+    <string name="page_error_session">Tu sesión expiró. Vuelve a abrir la página.</string>
+    <string name="page_save_failed">No se pudo guardar el cambio</string>
+    <string name="page_reply">Responder</string>
+    <string name="page_star_add">Agregar a Estrellas</string>
+    <string name="page_star_remove">Quitar de Estrellas</string>
+    <string name="page_photo">Foto</string>
+    <string name="page_filter">Buscar en la lista</string>
+    <string name="page_filter_all">Todas las categorías</string>
+    <string name="page_filter_empty">Nada coincide con tu búsqueda</string>
+    <string name="page_search">Buscar</string>
+    <string name="page_confirm">¿%1$s?</string>
 </resources>

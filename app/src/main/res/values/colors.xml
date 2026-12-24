@@ -28,6 +28,8 @@
     <color name="onWarnContainer">#8A6D00</color>
     <color name="now">@color/beacon</color>
     <color name="errorText">#C62828</color>
+    <color name="okText">#1B7A4B</color>
+    <color name="infoText">@color/harbor</color>
     <color name="bannerBackground">#FFF3CD</color>
     <color name="bannerText">#7A5B00</color>
     <color name="logoJib">@color/lagoon</color>

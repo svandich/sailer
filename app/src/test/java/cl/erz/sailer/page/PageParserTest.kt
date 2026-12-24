@@ -156,6 +156,24 @@ class PageParserTest {
         assertEquals("a%F1o+%26%23128512%3B", SiteEncoding.encode("año 😀"))
     }
 
+    @Test fun profileAndSessions() {
+        val profile = page("""<table class="detalle"><tbody><tr><th class="avatar"><img alt="Ana Pérez" src="/a.jpg"></th></tr><tr><th>Cumpleaños</th><td>Hoy</td></tr></tbody></table>""", "x", "datos_usuario")
+        assertEquals("Ana Pérez", (profile.blocks[0] as Block.Post).person?.name)
+        assertEquals("Cumpleaños", (profile.blocks[1] as Block.Field).label)
+
+        val sessions = page("""<table><thead><tr><th class="responsive-main">Dispositivo</th><th class="opciones"></th></tr></thead><tbody>
+            <tr class="separador"><td colspan="2">Activas <em>1</em></td></tr>
+            <tr><td><h1>Chrome</h1></td><td><a href="?accion=cerrar&id=5" class="salir confirm">Cerrar Sesión</a></td></tr></tbody></table>""", "sesiones", "datos_usuario")
+        assertEquals(Block.Heading("Activas"), sessions.blocks[0])
+        assertEquals(listOf(Link("Cerrar Sesión", "${course}sesiones?accion=cerrar&id=5", needsConfirmation = true)), (sessions.blocks[1] as Block.Item).links)
+    }
+
+    @Test fun repeatedStatisticsAreShownOnce() {
+        val section = """<h1>Prom.</h1><table class="detalle"><tbody><tr><th>Promedio</th><td>4.9</td></tr></tbody></table>"""
+        assertEquals(2, page(section + section).blocks.size)
+        assertEquals(4, page(section + section.replace("Prom.", "P1")).blocks.size)
+    }
+
     @Test fun routes() {
         for (path in listOf("foro/", "foro/o/12", "notas/alumno?x=1", "", "calendario/evento", "historial/", "encuestas/")) assertTrue(path, SiteRoutes.isNative(course + path))
         for (path in listOf("calendario/", "encuestas/o/1", "asistencias2/attendance_take?id=1", "material_docente/bajar?id=1", "integrantes/postular")) assertFalse(path, SiteRoutes.isNative(course + path))

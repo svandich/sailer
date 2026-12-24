@@ -28,6 +28,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
+            <!-- Native pages, over the WebView. -->
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/pageContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/loadingIndicator"
                 android:layout_width="match_parent"

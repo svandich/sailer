@@ -96,4 +96,24 @@
     <string name="section_selector">Change section</string>
     <string name="section_selected">Current section</string>
     <string name="section_history">History</string>
+
+    <string name="page_download">Download</string>
+    <string name="page_downloading">Downloading…</string>
+    <string name="page_downloaded">%1$s downloaded</string>
+    <string name="page_details">Details</string>
+    <string name="page_open">Open</string>
+    <string name="page_download_failed">Couldn\'t download the file</string>
+    <string name="page_no_app">You have no app to open this</string>
+    <string name="page_error_network">Couldn\'t load the page. Check your connection.</string>
+    <string name="page_error_session">Your session expired. Open the page again.</string>
+    <string name="page_save_failed">Couldn\'t save the change</string>
+    <string name="page_reply">Reply</string>
+    <string name="page_star_add">Add to Stars</string>
+    <string name="page_star_remove">Remove from Stars</string>
+    <string name="page_photo">Photo</string>
+    <string name="page_filter">Search this list</string>
+    <string name="page_filter_all">All categories</string>
+    <string name="page_filter_empty">Nothing matches your search</string>
+    <string name="page_search">Search</string>
+    <string name="page_confirm">%1$s?</string>
 </resources>

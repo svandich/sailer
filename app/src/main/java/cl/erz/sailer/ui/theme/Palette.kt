@@ -27,6 +27,9 @@ data class Palette(
     @ColorInt val warnContainer: Int,
     @ColorInt val onWarnContainer: Int,
     @ColorInt val now: Int,
+    @ColorInt val ok: Int,
+    @ColorInt val wrong: Int,
+    @ColorInt val info: Int,
 ) {
     /** Whether content sits on a dark background - decided by the colors, not by night mode. */
     val isDark: Boolean get() = ColorUtils.calculateLuminance(background) < 0.5
@@ -55,6 +58,9 @@ data class Palette(
                 warnContainer = color(R.attr.sailerWarnContainer),
                 onWarnContainer = color(R.attr.sailerOnWarnContainer),
                 now = color(R.attr.sailerNow),
+                ok = color(R.attr.sailerOk),
+                wrong = color(R.attr.sailerWrong),
+                info = color(R.attr.sailerInfo),
             )
         }
     }

@@ -73,6 +73,15 @@ object PageParser {
                 blocks[i] = header.copy(html = listOf(header.html, content.html).filter { it.isNotEmpty() }.joinToString("<br>"))
                 blocks.removeAt(i + 1)
             }
+            // The statistics of a grade with a single question come twice.
+            var start = blocks.indexOfFirst { it is Block.Heading }
+            while (start >= 0) {
+                val rest = blocks.subList(start + 1, blocks.size)
+                val size = rest.indexOfFirst { it is Block.Heading } + 1
+                if (size > 1 && start + size * 2 <= blocks.size && blocks.subList(start, start + size) == blocks.subList(start + size, start + size * 2)) {
+                    blocks.subList(start + size, start + size * 2).clear()
+                } else start = if (size == 0) -1 else start + size
+            }
             return blocks.filterIndexed { at, block ->
                 when (block) {
                     is Block.Heading -> block.text.isNotEmpty() && blocks.getOrNull(at + 1).let { it != null && it !is Block.Heading }
@@ -176,6 +185,9 @@ object PageParser {
         private fun details(table: Element) {
             for (row in table.select("> tbody > tr")) {
                 val label = text(row.selectFirst("> th"))
+                row.selectFirst("> th.avatar img")?.let {
+                    blocks += Block.Post(id = HEADER_ID, title = "", url = null, date = "", html = "", person = Person(it.attr("alt"), it.absUrl("src"), null))
+                }
                 val value = row.selectFirst("> td") ?: continue
                 if (row.hasClass("separador")) {
                     blocks += Block.Heading(text(value))
@@ -217,6 +229,8 @@ object PageParser {
             for (row in table.select("> tbody > tr")) {
                 val cells = row.select("> td")
                 if (row.hasClass("separador")) {
+                    // How many rows follow: visible already.
+                    row.select("em").filter { text(it).all(Char::isDigit) }.forEach { it.remove() }
                     blocks += Block.Heading(cells.joinToString(" ") { text(it) }.trim())
                     continue
                 }
@@ -250,6 +264,7 @@ object PageParser {
             for (i in shown) {
                 if (i == mainIndex) continue
                 val cell = cells[i]
+                if (cell.selectFirst("> a.salir.confirm") != null) continue
                 val label = columns.getOrNull(i)?.label.orEmpty()
                 val writer = if (cell.selectFirst("img.avatar, a.usuario") != null) person(cell) else null
                 if (writer != null) {
@@ -268,7 +283,11 @@ object PageParser {
                 if (head?.hasClass("strong") == true) value = Cell(label, headText, cellTone)
                 else others += Cell(label, whole.joinToString(" · "), cellTone)
             }
-            return item(main, person, date, pills).copy(
+            // "Cerrar Sesión": an action of the row, in a column of its own.
+            val actions = row.select("> td > a.salir.confirm[href]").filterNot(::isScript).map { Link(text(it), it.absUrl("href"), needsConfirmation = true) }
+            val item = item(main, person, date, pills)
+            return item.copy(
+                links = item.links + actions,
                 value = value, cells = others,
                 isUnread = row.hasClass("nuevo") || row.hasClass("new"),
             )
@@ -484,7 +503,7 @@ object PageParser {
                     html = m.selectFirst(".ta")?.let(::richHtml).orEmpty(),
                     depth = depth,
                     star = byline?.let(::star),
-                    isUnread = m.hasClass("nuevo"),
+                    isUnread = m.hasClass("nuevo") || m.hasClass("connuevo") || (isRoot && e.hasClass("new")),
                     canReply = m.selectFirst("a[href*=responder]") != null,
                 )
             }
@@ -557,6 +576,13 @@ object PageParser {
     }
 
     // --- Shared ---
+
+    /** The star the site answers with after changing one. */
+    fun star(html: String, url: String): Star? {
+        val a = Jsoup.parseBodyFragment(html, url).selectFirst("a.star") ?: return null
+        val target = SCRIPT_URL.find(a.attr("href"))?.groupValues?.get(1) ?: return null
+        return Star(a.hasClass("on"), org.jsoup.internal.StringUtil.resolve(url, target))
+    }
 
     /** Same as SitePlace.EXTRACT_JS, for pages read here instead of in a WebView. */
     private fun place(doc: Document): SitePlace {
