@@ -20,6 +20,7 @@ internal class FormReader(private val form: Element, private val url: String) {
 
     private val fields = mutableListOf<SiteForm.Field>()
     private val submits = mutableListOf<Submit>()
+    private var isComplete = true
 
     fun read(): SiteForm {
         // Read along with the select or the date they belong to, not on their own.
@@ -31,6 +32,7 @@ internal class FormReader(private val form: Element, private val url: String) {
             fields = fields.filterIsInstance<Hidden>().distinct() + shown,
             // The mail form has the same buttons under its text and at the end.
             submits = submits.distinctBy { Triple(it.name, it.value, it.group) },
+            isComplete = isComplete && submits.isNotEmpty(),
         )
     }
 
@@ -76,7 +78,9 @@ internal class FormReader(private val form: Element, private val url: String) {
                 e.hasClass("html_select_otro") -> Unit
                 // The visible half of a date; the hidden one before it is what's sent.
                 e.hasClass("date") -> Unit
-                name.isEmpty() -> Unit
+                name.isEmpty() -> if (e.attr("type") == "file") isComplete = false
+                // Looks people up as you type; and lists to pick several from.
+                name == "q" || (e.tagName() == "select" && e.hasAttr("multiple")) -> isComplete = false
                 e.attr("type") == "hidden" && e.hasClass("_upload") -> fields += SiteForm.File(name, own, required, group)
                 e.attr("type") == "hidden" && e.parent()?.hasClass("calendario") == true ->
                     fields += SiteForm.Date(name, own, e.attr("value").toLongOrNull()?.takeIf { it > 0 }, required, group)
@@ -108,8 +112,12 @@ internal class FormReader(private val form: Element, private val url: String) {
                     },
                     e.attr("placeholder"), e.attr("maxlength").toIntOrNull() ?: 0, required, group,
                 )
+                e.attr("type") !in setOf("button", "reset", "image") -> isComplete = false
             }
         }
+        // "Intervalo: [date] hasta [date]" reads better as two fields of their own.
+        val dates = fields.drop(start).filterIsInstance<SiteForm.Date>()
+        if (dates.size == 2 && dates[1].label == UNTIL) fields[fields.indexOf(dates[0])] = dates[0].copy(label = FROM)
         if (fields.drop(start).all { it is Hidden } && label.isNotEmpty() && text(cell).isNotEmpty()) fields += Info(label, richHtml(cell), group)
     }
 
@@ -141,6 +149,9 @@ internal class FormReader(private val form: Element, private val url: String) {
     }
 
     private companion object {
+        // In the site's language, like the rest of its labels.
+        const val FROM = "Desde"
+        const val UNTIL = "Hasta"
         val TEXT_TYPES = setOf("text", "email", "number", "url", "tel", "search")
     }
 }

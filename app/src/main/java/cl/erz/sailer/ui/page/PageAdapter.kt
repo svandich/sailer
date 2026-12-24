@@ -47,6 +47,8 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
         fun onStar(star: Star, result: (Star?) -> Unit)
         fun onSwitch(switch: Switch, result: (Boolean) -> Unit)
         fun onReply(post: Block.Post)
+        /** The page's form; always the same view, which keeps what was typed. */
+        fun formView(block: Block.Form): View
         /** Shows [url] here instead of this page: a filter, a search. */
         fun onReload(url: String)
     }
@@ -61,7 +63,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
     private val stars = mutableMapOf<String, Star>()
     private val switches = mutableMapOf<String, Boolean>()
 
-    private val richText = RichText(scope, palette.accentText, listener::onUrl, listener::onImage)
+    val richText = RichText(scope, palette.accentText, listener::onUrl, listener::onImage)
 
     fun submit(blocks: List<Block>, isLoadingMore: Boolean, clampPosts: Boolean) {
         this.blocks = blocks
@@ -129,6 +131,7 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
                 setTextColor(palette.onSurfaceMuted)
                 setPadding(dp(32), dp(64), dp(32), dp(64))
             }
+            TYPE_FORM -> FrameLayout(context)
             TYPE_FILTER -> FrameLayout(context).apply { setPadding(dp(16), dp(8), dp(16), dp(4)) }
             TYPE_SEARCH -> EditText(context).apply {
                 isSingleLine = true
@@ -169,7 +172,11 @@ class PageAdapter(private val scope: CoroutineScope, private val palette: Palett
             is Block.Switches -> bindSwitches(view as LinearLayout, block)
             is Block.Filter -> bindFilter(view as FrameLayout, block)
             is Block.Search -> bindSearch(view as EditText, block)
-            is Block.Form -> Unit
+            is Block.Form -> listener.formView(block).let { form ->
+                (form.parent as? ViewGroup)?.removeView(form)
+                (view as FrameLayout).removeAllViews()
+                view.addView(form)
+            }
         }
     }
 

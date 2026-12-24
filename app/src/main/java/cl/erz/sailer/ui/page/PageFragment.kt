@@ -1,6 +1,7 @@
 package cl.erz.sailer.ui.page
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -8,9 +9,16 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
+import androidx.core.text.HtmlCompat
 import androidx.core.view.MenuProvider
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -20,15 +28,22 @@ import androidx.recyclerview.widget.RecyclerView
 import cl.erz.sailer.R
 import cl.erz.sailer.databinding.FragmentPageBinding
 import cl.erz.sailer.page.Block
+import cl.erz.sailer.page.FormState
 import cl.erz.sailer.page.Link
 import cl.erz.sailer.page.PageParser
+import cl.erz.sailer.page.SiteChanges
 import cl.erz.sailer.page.SiteClient
+import cl.erz.sailer.page.SiteForm
 import cl.erz.sailer.page.SitePage
 import cl.erz.sailer.page.SiteRoutes
 import cl.erz.sailer.page.Star
 import cl.erz.sailer.page.Switch
+import cl.erz.sailer.page.Tone
 import cl.erz.sailer.ui.CalendarActivity
 import cl.erz.sailer.ui.theme.Palette
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,6 +65,8 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         fun onSessionExpired(url: String)
         /** [url] turned out to have no native version, or to be another screen's. */
         fun onNotNative(url: String)
+        /** A form was sent; the site went on to [url]. */
+        fun onSaved(url: String)
     }
 
     private var binding: FragmentPageBinding? = null
@@ -68,6 +85,34 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     private var loadJob: Job? = null
     private var moreJob: Job? = null
     private var filter = ""
+    private var formView: FormView? = null
+    private var changesSeen = SiteChanges.count
+
+    private fun askToDiscard(onDiscard: () -> Unit) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.form_discard)
+            .setPositiveButton(R.string.form_discard_yes) { _, _ -> onDiscard() }
+            .setNegativeButton(R.string.form_keep, null)
+            .setOnDismissListener { page?.let(::showTabs) } // Back to the tab still on screen.
+            .show()
+    }
+
+    private var onFilesPicked: ((List<Uri>) -> Unit)? = null
+    private val filePicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) onFilesPicked?.invoke(uris)
+        onFilesPicked = null
+    }
+
+    // Leaving a form asks first if there's something written in it.
+    private val leaveForm = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            fun leave() {
+                isEnabled = false
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+            }
+            if (formView?.isChanged == true) askToDiscard(::leave) else leave()
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         FragmentPageBinding.inflate(inflater, container, false).also { binding = it }.root
@@ -98,8 +143,16 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
             override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, leaveForm)
         requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
         url?.let { load(it, post) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Something was saved in a screen opened from this one.
+        if (changesSeen != SiteChanges.count && formView == null && page != null && !isHidden) reload()
+        changesSeen = SiteChanges.count
     }
 
     override fun onDestroyView() {
@@ -109,6 +162,12 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
 
     /** Shows [url]; [post] is for pages the site only opens with a form's data. */
     fun load(url: String, post: List<Pair<String, String>>? = null) {
+        if (binding != null && formView?.isChanged == true) {
+            return askToDiscard {
+                formView = null
+                load(url, post)
+            }
+        }
         val isSame = url == this.url
         this.url = url
         this.post = post
@@ -132,7 +191,8 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                     return@launch
                 }
                 val parsed = withContext(Dispatchers.Default) { PageParser.parse(loaded.html, finalUrl) }
-                if (parsed.blocks.any { it is Block.Form } || (parsed.blocks.isEmpty() && parsed.actions.isEmpty())) {
+                val forms = parsed.blocks.filterIsInstance<Block.Form>()
+                if (forms.size > 1 || forms.any { !canFill(it.form) } || (parsed.blocks.isEmpty() && parsed.actions.isEmpty())) {
                     host.onNotNative(finalUrl)
                     return@launch
                 }
@@ -166,6 +226,11 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         next = page.next
         posterPage = 0
         adapter.forgetChanges()
+        formView = null
+        val hasForm = page.blocks.any { it is Block.Form }
+        leaveForm.isEnabled = hasForm
+        // Pulling down would lose what was typed.
+        binding.swipe.isEnabled = !hasForm
         submit()
         if (!keepPosition) {
             // A link to one message of a conversation starts there.
@@ -174,14 +239,10 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
             (binding.list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(at.coerceAtLeast(0), 0)
         }
 
-        binding.tabs.visibility = if (page.tabs.size > 1) View.VISIBLE else View.GONE
-        binding.tabs.removeAllTabs()
-        // Tagged after being added: only taps should load something.
-        for (tab in page.tabs) binding.tabs.addTab(binding.tabs.newTab().setText(tab.label), tab.isSelected)
-        page.tabs.forEachIndexed { i, tab -> binding.tabs.getTabAt(i)?.tag = tab.url }
+        showTabs(page)
 
         val main = page.actions.firstOrNull { !it.needsConfirmation }
-        binding.action.visibility = if (main == null) View.GONE else View.VISIBLE
+        binding.action.visibility = if (main == null || hasForm) View.GONE else View.VISIBLE
         if (main != null) {
             binding.action.text = main.label
             binding.action.setIconResource(if (SiteRoutes.isDownload(main.url)) R.drawable.ic_download else if (SiteRoutes.isSite(main.url)) R.drawable.ic_add else R.drawable.ic_chevron_right)
@@ -191,6 +252,15 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
         host.onPageShown(page)
         requireActivity().invalidateOptionsMenu()
         markRead(page)
+    }
+
+    private fun showTabs(page: SitePage) {
+        val tabs = binding?.tabs ?: return
+        tabs.visibility = if (page.tabs.size > 1) View.VISIBLE else View.GONE
+        tabs.removeAllTabs()
+        // Tagged after being added: only taps should load something.
+        for (tab in page.tabs) tabs.addTab(tabs.newTab().setText(tab.label), tab.isSelected)
+        page.tabs.forEachIndexed { i, tab -> tabs.getTabAt(i)?.tag = tab.url }
     }
 
     private fun submit() {
@@ -272,12 +342,135 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     // --- PageAdapter.Listener ---
 
     override fun onUrl(url: String) = SiteNavigator.open(activity, url)
-    override fun onLink(link: Link) = SiteNavigator.open(activity, link)
+    override fun onLink(link: Link) {
+        if (!link.needsConfirmation || !SiteRoutes.isSite(link.url)) return SiteNavigator.open(activity, link)
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(getString(R.string.page_confirm, link.label))
+            .setPositiveButton(link.label) { _, _ -> run(link) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Deletes something, closes a session: done here, without a page of its own. */
+    private fun run(link: Link) {
+        binding?.swipe?.isRefreshing = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val result = client.page(link.url, link.post)
+                SiteChanges.saved()
+                formView = null
+                // Still about the same list, or gone with what was on screen.
+                if (result.url.substringBefore('?') == page?.url?.substringBefore('?') && page?.blocks?.none { it is Block.Form } == true) {
+                    changesSeen = SiteChanges.count
+                    reload()
+                } else host.onSaved(result.url)
+            } catch (e: IOException) {
+                SiteNavigator.say(activity, getString(if (e is SiteClient.NotLoggedInException) R.string.page_error_session else R.string.page_save_failed))
+            } finally {
+                binding?.swipe?.isRefreshing = false
+            }
+        }
+    }
+
     override fun onDownload(url: String) = SiteNavigator.download(activity, url)
     override fun onImage(url: String) = startActivity(ImageActivity.intent(requireContext(), url))
     override fun onReload(url: String) = load(url)
+
+    private fun mainAction(page: SitePage) =
+        page.actions.firstOrNull { !it.needsConfirmation }?.takeIf { page.blocks.none { block -> block is Block.Form } }
+
+    // --- Forms ---
+
+    private fun canFill(form: SiteForm) = form.isComplete &&
+        form.fields.none { it is SiteForm.Text && it.kind == SiteForm.TextKind.RICH && !RichInput.canEdit(it.value) }
+
+    private fun newForm(form: SiteForm, onSubmit: (FormView, SiteForm.Submit) -> Unit) = FormView(
+        requireContext(), form, childFragmentManager, Palette.of(requireContext()), adapter.richText,
+        pickFiles = { onPicked ->
+            onFilesPicked = onPicked
+            filePicker.launch("*/*")
+        },
+        onSubmit = onSubmit,
+    )
+
+    override fun formView(block: Block.Form): View =
+        formView ?: newForm(block.form) { view, submit -> send(view, submit) { host.onSaved(it) } }.also { formView = it }
+
+    private fun send(view: FormView, submit: SiteForm.Submit, onSaved: (String) -> Unit) {
+        val form = view.state.form
+        view.setSending(true)
+        binding?.swipe?.isRefreshing = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            fun fail(message: String) {
+                MaterialAlertDialogBuilder(requireContext()).setMessage(message).setPositiveButton(android.R.string.ok, null).show()
+            }
+            try {
+                val answers = mutableMapOf<SiteForm.File, List<String>>()
+                for ((field, files) in view.files) answers[field] = files.map { file ->
+                    val answer = try {
+                        FormState.uploadAnswer(client.upload((page?.url ?: form.action).substringBefore('?') + "?", file))
+                    } catch (e: IOException) {
+                        null
+                    }
+                    answer ?: return@launch fail(getString(R.string.form_upload_failed, file.name))
+                }
+                val result = client.page(form.action, view.state.encode(submit, answers), form.isMultipart)
+                val parsed = withContext(Dispatchers.Default) { PageParser.parse(result.html, result.url) }
+                // Sent back to the same form: something in it wasn't accepted.
+                val isBack = parsed.blocks.any { it is Block.Form && it.form.action.substringBefore('?') == form.action.substringBefore('?') }
+                if (isBack) {
+                    val reason = parsed.blocks.filterIsInstance<Block.Text>().filter { it.tone == Tone.WRONG || it.tone == Tone.WARN }
+                        .joinToString("\n") { HtmlCompat.fromHtml(it.html, HtmlCompat.FROM_HTML_MODE_COMPACT).trim() }
+                    return@launch fail(reason.ifEmpty { getString(R.string.form_failed) })
+                }
+                SiteChanges.saved()
+                if (view === formView) formView = null
+                leaveForm.isEnabled = false
+                Toast.makeText(requireContext(), R.string.form_saved, Toast.LENGTH_SHORT).show()
+                onSaved(result.url)
+            } catch (e: PageParser.LoggedOutException) {
+                fail(getString(R.string.page_error_session))
+            } catch (e: IOException) {
+                fail(getString(if (e is SiteClient.NotLoggedInException) R.string.page_error_session else R.string.form_network))
+            } finally {
+                view.setSending(false)
+                binding?.swipe?.isRefreshing = false
+            }
+        }
+    }
+
     override fun onReply(post: Block.Post) {
-        page?.let { SiteNavigator.openWeb(activity, it.url) }
+        val form = page?.replyForm?.takeIf(::canFill)
+        if (form == null) {
+            page?.let { SiteNavigator.openWeb(activity, it.url) }
+            return
+        }
+        val reply = form.copy(fields = form.fields.map { if (it is SiteForm.Hidden && it.name == "id_mensaje") it.copy(value = post.id) else it })
+        val sheet = BottomSheetDialog(requireContext())
+        val view = newForm(reply) { view, submit ->
+            send(view, submit) {
+                sheet.dismiss()
+                changesSeen = SiteChanges.count
+                reload()
+            }
+        }
+        val content = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            val gutter = (16 * resources.displayMetrics.density).toInt()
+            addView(TextView(context).apply {
+                text = getString(R.string.form_reply_to, post.person?.name.orEmpty())
+                textSize = 18f
+                setTextColor(Palette.of(context).onSurface)
+                setPadding(gutter, gutter, gutter, 0)
+            })
+            addView(view)
+        }
+        sheet.setContentView(NestedScrollView(requireContext()).apply { addView(content) })
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        // A stray tap outside shouldn't throw away what's written.
+        sheet.setCanceledOnTouchOutside(false)
+        sheet.show()
     }
 
     override fun onStar(star: Star, result: (Star?) -> Unit) {
@@ -320,7 +513,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
                 })
             }
         }
-        val main = page.actions.firstOrNull { !it.needsConfirmation }
+        val main = mainAction(page)
         page.actions.filter { it !== main }.forEachIndexed { i, link -> menu.add(Menu.NONE, MENU_ACTIONS + i, 1, link.label) }
         page.place.actions.forEachIndexed { i, action -> menu.add(Menu.NONE, MENU_PLACE + i, 2, action.label) }
         menu.add(Menu.NONE, MENU_SHARE, 3, R.string.share_chooser_title)
@@ -330,7 +523,7 @@ class PageFragment : Fragment(), PageAdapter.Listener, MenuProvider {
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         val page = page ?: return false
         if (isHidden) return false
-        val main = page.actions.firstOrNull { !it.needsConfirmation }
+        val main = mainAction(page)
         when (val id = menuItem.itemId) {
             MENU_SHARE -> startActivity(Intent.createChooser(
                 Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, page.url), getString(R.string.share_chooser_title)))

@@ -226,6 +226,12 @@ class MainActivity : AppCompatActivity(), PageFragment.Host {
         handleRecoverableFailure(networkRelated = false)
     }
 
+    override fun onSaved(url: String) {
+        pageHistory.removeLastOrNull()
+        if (CalendarActivity.isCalendarUrl(url)) pageHistory.removeLastOrNull()?.let(::showPage) ?: loadHome()
+        openSiteUrl(url)
+    }
+
     override fun onNotNative(url: String) {
         pageHistory.removeLastOrNull()
         if (CalendarActivity.isCalendarUrl(url)) {

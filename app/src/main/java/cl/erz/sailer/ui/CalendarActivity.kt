@@ -23,6 +23,8 @@ import cl.erz.sailer.databinding.ActivityCalendarBinding
 import cl.erz.sailer.ui.calendar.CalendarListAdapter
 import cl.erz.sailer.ui.calendar.MonthGridView
 import cl.erz.sailer.ui.calendar.TimeGridView
+import cl.erz.sailer.page.SiteChanges
+import cl.erz.sailer.ui.page.SiteNavigator
 import cl.erz.sailer.ui.theme.Palette
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
@@ -195,6 +197,14 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
         events = parsed.events.map { if (it.source != null && it.source == parsed.name) it.copy(source = null) else it }
         loaded = true
         parsed.name?.takeIf { !isPersonal }?.let { supportActionBar?.subtitle = it }
+    }
+
+    private var changesSeen = SiteChanges.count
+
+    override fun onResume() {
+        super.onResume()
+        if (changesSeen != SiteChanges.count) refresh() // An event was added or changed.
+        changesSeen = SiteChanges.count
     }
 
     private fun refresh() {
@@ -475,7 +485,7 @@ class CalendarActivity : AppCompatActivity(), TimeGridView.Listener, MonthGridVi
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val page = pages[YearMonth.from(date)] ?: pages.values.firstOrNull()
         when (item.itemId) {
-            R.id.action_add_event -> page?.addEvent?.let { openInWebView(Uri.parse(it.url).buildUpon().clearQuery().appendQueryParameter("fecha", date.toString()).build().toString()) }
+            R.id.action_add_event -> page?.addEvent?.let { SiteNavigator.open(this, Uri.parse(it.url).buildUpon().clearQuery().appendQueryParameter("fecha", date.toString()).build().toString()) }
             R.id.action_reload -> refresh()
             R.id.action_open_web -> openInWebView(currentWebUrl())
             else -> page?.extraTabs?.getOrNull(item.itemId - MENU_EXTRA_BASE)?.let { openInWebView(it.url) } ?: return super.onOptionsItemSelected(item)

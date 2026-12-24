@@ -114,6 +114,8 @@ data class SiteForm(
     val isMultipart: Boolean,
     val fields: List<Field>,
     val submits: List<Submit>,
+    /** Whether everything it asks for was understood; if not, it's left to the site. */
+    val isComplete: Boolean = true,
 ) {
     /** [group] ties it to the fields that only matter for it (see [Field.group]). */
     data class Submit(val label: String, val name: String?, val value: String, val group: String? = null)

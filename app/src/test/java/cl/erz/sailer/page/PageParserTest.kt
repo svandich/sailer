@@ -132,10 +132,20 @@ class PageParserTest {
         )
         assertNull((shown[1] as SiteForm.Date).epochSeconds)
         assertEquals(1700000000L, (shown[3] as SiteForm.Date).epochSeconds)
+        assertEquals("Desde", shown[1].label)
         assertEquals("Hasta", shown[3].label)
         assertTrue((shown[4] as SiteForm.Check).hidesTimes)
         assertEquals("tmp_evento[tipo]", (shown[5] as SiteForm.Choice).otherName)
         assertEquals(SiteForm.TextKind.RICH, (shown[6] as SiteForm.Text).kind)
+    }
+
+    @Test fun itemsOwnTabsAndDelete() {
+        val p = page("""<ul class="modulo"><li><a href="semana">Semana</a></li><li><a href="mes">Mes</a></li></ul>
+            <ul class="submodulo"><li><a href="detalle?id=1">Detalle</a></li><li class="sel"><a href="evento?id=1">Editar</a></li></ul>
+            <form method="post"><table class="form"><tbody><tr><th>Título</th><td><input type="text" name="t"></td></tr></tbody></table>
+            <input type="submit" value="Guardar"><a class="boton confirm borrar" href="evento?accion=borrar&id=1">Borrar</a></form>""", "horario/evento?id=1", "horario")
+        assertEquals(listOf("Detalle", "Editar"), p.tabs.map { it.label })
+        assertEquals(listOf(Link("Borrar", "${course}horario/evento?accion=borrar&id=1", needsConfirmation = true)), p.actions)
     }
 
     @Test fun filtersKeepTheFormsOtherFields() {

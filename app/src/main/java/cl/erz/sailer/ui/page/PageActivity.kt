@@ -31,7 +31,7 @@ class PageActivity : AppCompatActivity(), PageFragment.Host {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = ""
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         selector = SectionSelector(this, binding.toolbar) { open(it.url) }
         if (supportFragmentManager.findFragmentById(R.id.container) == null) {
             supportFragmentManager.beginTransaction().add(R.id.container, PageFragment()).commitNow()
@@ -62,6 +62,9 @@ class PageActivity : AppCompatActivity(), PageFragment.Host {
         if (CalendarActivity.isCalendarUrl(url)) startActivity(CalendarActivity.intent(this, url)) else SiteNavigator.openWeb(this, url)
         finish()
     }
+
+    // The screen it was opened from loads again on its own.
+    override fun onSaved(url: String) = finish()
 
     companion object {
         private const val EXTRA_URL = "extra_url"

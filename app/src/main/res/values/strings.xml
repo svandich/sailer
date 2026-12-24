@@ -119,4 +119,28 @@
     <string name="page_filter_empty">Nada coincide con tu búsqueda</string>
     <string name="page_search">Buscar</string>
     <string name="page_confirm">¿%1$s?</string>
+
+    <string name="form_required">Completa este campo</string>
+    <string name="form_none">Sin especificar</string>
+    <string name="form_other">Escribe otro</string>
+    <string name="form_more">Más opciones</string>
+    <string name="form_date">Fecha</string>
+    <string name="form_time">Hora</string>
+    <string name="form_file">Archivo</string>
+    <string name="form_text">Texto</string>
+    <string name="form_pick_file">Elegir archivos</string>
+    <string name="form_people_title">Destinatarios</string>
+    <string name="form_role_all">%1$s (%2$d de %3$d)</string>
+    <string name="form_saved">Guardado</string>
+    <string name="form_failed">El sitio no aceptó el formulario. Revisa lo que escribiste.</string>
+    <string name="form_network">No se pudo enviar. Lo que escribiste sigue aquí; revisa si se publicó antes de reintentar.</string>
+    <string name="form_upload_failed">No se pudo subir %1$s</string>
+    <string name="form_discard">¿Descartar lo que escribiste?</string>
+    <string name="form_discard_yes">Descartar</string>
+    <string name="form_keep">Seguir editando</string>
+    <string name="form_reply_to">Responder a %1$s</string>
+    <plurals name="form_people">
+        <item quantity="one">%1$d persona</item>
+        <item quantity="other">%1$d personas</item>
+    </plurals>
 </resources>

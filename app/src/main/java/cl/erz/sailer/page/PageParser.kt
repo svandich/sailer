@@ -122,7 +122,10 @@ object PageParser {
                 e.id() == "formulario" && e.selectFirst("#id_mensaje") != null -> replyForm = e.selectFirst("form")?.let(::form)
                 "display:none" in style && e.selectFirst("form") == null -> return
                 e.hasClass("mascota") -> blocks += Block.Empty(text(e))
-                e.`is`("ul.modulo") -> e.select("> li > a[href]").filterNot(::isScript).forEach {
+                e.`is`("ul.modulo, ul.submodulo") -> e.select("> li > a[href]").filterNot(::isScript).also {
+                    // An item's own tabs ("Detalle", "Editar") matter more than its section's.
+                    if (e.hasClass("submodulo") && it.isNotEmpty()) tabs.clear()
+                }.forEach {
                     tabs += Tab(text(it), it.absUrl("href"), it.parent()?.hasClass("sel") == true)
                 }
                 e.`is`("ul.paginas") -> pages(e)
@@ -531,7 +534,10 @@ object PageParser {
             val radios = e.select("input[type=radio][onclick*=submit]")
             when {
                 isPost && e.id().startsWith("correo_") -> return
-                isPost -> blocks += Block.Form(form(e))
+                isPost -> {
+                    blocks += Block.Form(form(e))
+                    e.select("a.boton.borrar[href]").forEach(::button)
+                }
                 select != null -> filter(e, select.attr("name"), select.select("option").map { Triple(it.attr("value"), text(it), it.hasAttr("selected")) }, text(e.selectFirst("label")))
                 radios.isNotEmpty() -> filter(e, radios.first()!!.attr("name"), radios.map { Triple(it.attr("value"), text(it.parent()), it.hasAttr("checked")) }, "")
                 search != null -> blocks += Block.Search(search.attr("placeholder"), search.attr("value"), formUrl(e, search.attr("name"), null), search.attr("name"))
