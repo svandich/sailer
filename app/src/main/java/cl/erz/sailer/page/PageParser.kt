@@ -660,7 +660,8 @@ object PageParser {
         copy.select("img").forEach { img ->
             // Decorations next to a name or a link.
             if (img.hasClass("icono") || img.hasClass("cargo") || img.hasClass("avatar")) img.remove()
-            else img.attr("src", (img.absUrl("data-src")).ifEmpty { img.absUrl("src") }).removeAttr("class")
+            // Formulas and diagrams keep their source code in data-src; other images, their address.
+            else img.attr("src", if ("_textarea=" in img.attr("src")) img.absUrl("src") else img.absUrl("data-src").ifEmpty { img.absUrl("src") }).removeAttr("class")
         }
         copy.select("a[href]").forEach { if (isScript(it)) it.unwrap() else it.attr("href", it.absUrl("href")) }
         // TextViews have no tables: a line per row.

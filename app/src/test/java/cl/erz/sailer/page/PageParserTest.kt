@@ -120,6 +120,19 @@ class PageParserTest {
         assertEquals(listOf(auxiliar, Role("Estudiante", "$icons/alumno.svg"), null), posts.map { it.person?.role })
     }
 
+    @Test fun formulasKeepTheirAddress() {
+        val html = PageParser.richHtml(org.jsoup.Jsoup.parseBodyFragment(
+            """<p><img class="latex" src="?_textarea=latex&amp;md5=ab.svg" alt="x^2" data-src="JTVD"> <img src="/blank.gif" data-src="/r/foto.jpg"></p>""", "${course}foro/").body())
+        val images = org.jsoup.Jsoup.parse(html).select("img").map { it.attr("src") }
+        assertEquals(listOf("${course}foro/?_textarea=latex&md5=ab.svg", "https://www.u-cursos.cl/r/foto.jpg"), images)
+        assertEquals(listOf(true, false), images.map(Formula::isFormula))
+    }
+
+    @Test fun formulasTakeTheTextColor() {
+        val svg = "<svg width='1pt'><g fill='#fff'/><rect fill='#000000' stroke=\"#FFF\"/><g fill='#ff0000'/><g fill='#fff000'/></svg>"
+        assertEquals("<svg fill='#123456' width='1pt'><g fill='#123456'/><rect fill='#123456' stroke='#123456'/><g fill='#ff0000'/><g fill='#fff000'/></svg>", Formula.recolor(svg, "#123456"))
+    }
+
     @Test fun eventFormHasDatesAndTimes() {
         val p = page(
             """<form method="post"><input type="hidden" name="csrf" value="c"><table class="form"><tbody><tr class="req"><th>Título</th><td><input type="text" name="evento[titulo]" maxlength="80"></td></tr>

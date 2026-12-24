@@ -2,6 +2,8 @@ package cl.erz.sailer.ui.page
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.text.Spannable
@@ -10,10 +12,12 @@ import android.text.TextPaint
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.ImageSpan
+import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
 import android.view.View
 import android.widget.TextView
 import androidx.core.text.HtmlCompat
+import cl.erz.sailer.page.Formula
 import cl.erz.sailer.site.SiteIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -39,6 +43,11 @@ class RichText(
         for (span in text.getSpans(0, text.length, ImageSpan::class.java)) {
             val source = span.source ?: continue
             val at = text.getSpanStart(span)
+            if (Formula.isFormula(source)) {
+                text.removeSpan(span)
+                text.setSpan(FormulaSpan(span.drawable), at, at + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                continue
+            }
             if (text.getSpans(at, at + 1, ClickableSpan::class.java).isEmpty()) {
                 text.setSpan(Link { onImage(source) }, at, text.getSpanEnd(span), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -51,9 +60,13 @@ class RichText(
             view.isLongClickable = false
         }
         for ((source, placeholder) in images) scope.launch {
-            val bitmap = SiteIcons.loadImage(view.context, source, MAX_IMAGE_PX) ?: return@launch
+            val isFormula = Formula.isFormula(source)
+            val color = view.currentTextColor
+            val bitmap = (if (isFormula) SiteIcons.loadFormula(view.context, source, color, view.textSize, view.resources.displayMetrics.widthPixels)
+            else SiteIcons.loadImage(view.context, source, MAX_IMAGE_PX)) ?: return@launch
             if (view.tag != html) return@launch
-            placeholder.show(bitmap)
+            // Images made for a desktop screen, at the size they'd have there.
+            if (isFormula) placeholder.show(bitmap, 1f, Color.alpha(color)) else placeholder.show(bitmap, view.resources.displayMetrics.density)
             // Lay the text out again around the image's size.
             view.text = text
         }
@@ -76,12 +89,14 @@ class RichText(
     private class Placeholder(private val view: TextView) : Drawable() {
         private var image: BitmapDrawable? = null
 
-        fun show(bitmap: Bitmap) {
+        fun show(bitmap: Bitmap, scale: Float, alpha: Int = 255) {
             val available = (view.width - view.totalPaddingLeft - view.totalPaddingRight).takeIf { it > 0 } ?: view.resources.displayMetrics.widthPixels * 4 / 5
-            // Images made for a desktop screen, at the size they'd have there.
-            val width = minOf(available, (bitmap.width * view.resources.displayMetrics.density).toInt())
+            val width = minOf(available, (bitmap.width * scale).toInt())
             val height = bitmap.height * width / bitmap.width
-            image = BitmapDrawable(view.resources, bitmap).apply { setBounds(0, 0, width, height) }
+            image = BitmapDrawable(view.resources, bitmap).apply {
+                setBounds(0, 0, width, height)
+                this.alpha = alpha
+            }
             setBounds(0, 0, width, height)
         }
 
@@ -90,6 +105,32 @@ class RichText(
         override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
         @Deprecated("Deprecated in Java")
         override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** A formula in a line of text: its middle at the height of a minus sign, as LaTeX does with fractions. */
+    private class FormulaSpan(private val image: Drawable) : ReplacementSpan() {
+        private fun top(paint: Paint) = (-paint.textSize * AXIS - image.bounds.height() / 2f).toInt()
+
+        override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, metrics: Paint.FontMetricsInt?): Int {
+            if (metrics != null) {
+                metrics.ascent = minOf(metrics.ascent, top(paint))
+                metrics.descent = maxOf(metrics.descent, top(paint) + image.bounds.height())
+                metrics.top = minOf(metrics.top, metrics.ascent)
+                metrics.bottom = maxOf(metrics.bottom, metrics.descent)
+            }
+            return image.bounds.width()
+        }
+
+        override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+            canvas.save()
+            canvas.translate(x, (y + top(paint)).toFloat())
+            image.draw(canvas)
+            canvas.restore()
+        }
+
+        private companion object {
+            const val AXIS = 0.27f
+        }
     }
 
     private companion object {
