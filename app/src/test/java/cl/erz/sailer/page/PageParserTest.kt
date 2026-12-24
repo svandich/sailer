@@ -545,4 +545,18 @@ class PageParserTest {
         val sections = SitePlace.withHistory(listOf(SitePlace.Section("Foro", "${group}foro/", null, true)), "Historial")
         assertEquals("${group}historial/", sections[1].url)
     }
+
+    @Test fun coursesHaveTheIconOfTheRole() {
+        fun row(cargo: String, title: String) = """<tr class="curso"><td class="objetoflex"><div class="cargo$cargo"><img src="https://static.u-cursos.cl/imglocal/instituciones/x.svg" class="icono"></div>
+            <div><h1><a href="https://www.u-cursos.cl/x/2026/2/$title/1/">$title</a></h1><h2>$title-1</h2></div></td></tr>"""
+        val page = PageParser.parse(
+            """<html><body class="logeado"><div id="body" class="ucursos todos_cursos focus"><table><tbody>
+               ${row(" cargo-alumno", "XX1001")}${row(" cargo-ayudante", "XX1002")}${row("", "XX1003")}</tbody></table></div></body></html>""",
+            "https://www.u-cursos.cl/usuario/0a/todos_cursos/",
+        )
+        assertEquals(
+            listOf("https://static.u-cursos.cl/images/cargos/alumno.svg", "https://static.u-cursos.cl/images/cargos/ayudante.svg", "https://static.u-cursos.cl/imglocal/instituciones/x.svg"),
+            page.blocks.filterIsInstance<Block.Item>().map { it.icon },
+        )
+    }
 }

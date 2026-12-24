@@ -472,6 +472,8 @@ object PageParser {
                 richHtml(d).trim()
             }
             val image = e.selectFirst((if (module == STATISTICS) "img.icono, " else "") + "h1 img.icono, .cargo > img.icono, h1 img.preview")?.absUrl("src")
+                // A course under its faculty's logo, the same in all of them: what the person is in it says more.
+                ?.let { logo -> if ("/instituciones/" in logo) role(e)?.icon ?: logo else logo }
             val person = writer ?: person(e)
             val views = text(e.selectFirst(".lecturas"))
             val copy = e.clone()
