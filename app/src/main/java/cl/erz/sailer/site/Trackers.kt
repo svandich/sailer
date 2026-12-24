@@ -33,9 +33,26 @@ object Trackers {
     private val COOKIE = Regex("^(_ga|_gid|_gat|_gcl)")
     private const val SITE = "https://www.u-cursos.cl/"
 
-    // Without the socket's library the site doesn't try to connect; blocking
-    // only its requests would have it retrying for as long as the page is open.
-    private const val NO_PRESENCE_JS = "try { Object.defineProperty(window, 'io', { get: function() {}, set: function() {} }); } catch (e) {}"
+    // Gives the site a socket that does nothing for its count, and real ones for
+    // the rest (comments refresh with one). Blocking only the requests would
+    // have it retrying for as long as the page is open.
+    private const val NO_PRESENCE_JS = """
+        (function() {
+            var io;
+            try {
+                Object.defineProperty(window, 'io', { configurable: true, get: function() { return io; }, set: function(value) {
+                    io = value;
+                    if (!value || !value.connect) return;
+                    var connect = value.connect;
+                    value.connect = function(url) {
+                        if (String(url).indexOf('https://$PRESENCE_HOST:$PRESENCE_PORT') !== 0) return connect.apply(this, arguments);
+                        var nothing = function() {};
+                        return { on: nothing, emit: nothing, disconnect: nothing };
+                    };
+                } });
+            } catch (e) {}
+        })();
+    """
 
     fun isBlocked(url: String): Boolean {
         val uri = runCatching { URI(url.substringBefore('?').substringBefore('#')) }.getOrNull() ?: return false
